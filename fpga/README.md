@@ -111,7 +111,7 @@ A quantização da amostra em 8 bits limita a relação sinal-ruído a cerca de
 | `phase_register.vhd` | Registrador de fase de 32 bits, com reset assíncrono |
 | `truncator.vhd` | Seleciona os 10 bits mais significativos da fase (31..22) |
 | `LUT.vhd` | As quatro memórias e o multiplexador de saída |
-| `out_mux.vhd` | Seleciona a forma: `00` seno, `01` rampa, `10` sinc, `11` arbitrária |
+| `out_mux.vhd` | Seleciona a forma: `00` seno, `01` triangular, `10` sinc, `11` arbitrária |
 | `output_register.vhd` | Amostra registrada para o DAC; no reset, código 128 (0 V) |
 | `dac_clock.vhd` | Clock de 10 MHz no pino do DAC, por um registrador DDR (`altddio_out`) |
 | `sine_LUT`, `saw_LUT`, `sinc_LUT` (`.vhd/.qip/.cmp`) | ROMs 1024 × 8 (`altsyncram`), inicializadas pelos `.mif` |
@@ -167,7 +167,7 @@ Todas têm 1024 amostras de 8 bits em offset binary, com o zero do sinal no cód
 | Arquivo | Conteúdo | Uso |
 |---|---|---|
 | `sine_1024x8.mif` | `round(128 + 127·sin(2πk/1024))` | ROM `sine_LUT` |
-| `triangle_1024x8.mif` | Rampa de subida e descida, em fase com o seno | ROM `saw_LUT` |
+| `triangle_1024x8.mif` | Onda triangular (subida e descida linear), em fase com o seno | ROM `saw_LUT` |
 | `sinc_1024x8.mif` | `round(128 + 127·sinc((k−512)/64))`, janela x ∈ [−8, 8) | ROM `sinc_LUT` |
 | `ecg_1024x8.mif` | ECG sintético estocástico (modelo ECGSYN) | Conteúdo inicial da RAM `arbitrary_LUT` |
 | `teste_bits_1a4.txt`, `teste_bits_todos.txt` | Trechos que alternam um bit de cada vez em torno do código 128 | Teste dos pesos dos bits do DAC, enviado pela GUI ([resultados](../analog/resultados/README.md#teste-dos-pesos-dos-bits)) |
@@ -395,7 +395,7 @@ TCC. `rtl_virtual_jtag_ip.png` mostra o interior do IP do Virtual JTAG.
 
 - [x] Acumulador de fase de 32 bits com conversão Hz → FTW em ponto fixo
 - [x] PLL de 10 MHz e reset sincronizado
-- [x] ROMs de seno, rampa e sinc, RAM arbitrária de duas portas e multiplexador de saída
+- [x] ROMs de seno, triangular e sinc, RAM arbitrária de duas portas e multiplexador de saída
 - [x] Controle pelo Virtual JTAG: DR, travessia de domínio de clock e registradores
 - [x] Pinagem da DE2-115 e restrições de tempo, com timing fechado no Quartus
 - [x] 16 testbenches passando no GHDL, com figuras

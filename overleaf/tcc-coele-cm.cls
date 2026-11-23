@@ -377,7 +377,7 @@
 %---
 
 %---
-% Comando para co-orientador
+% Comando para coorientador
 \DeclareRobustCommand*{\coadvisor}[1]{\gdef\@coadvisor{#1}}
 \addtoiargdef{\coadvisor}{\protected@xdef\thecoadvisor{#1}}
 %---
@@ -393,6 +393,7 @@
 \newcommand{\boardst}[1]{\def\printboardst{#1}}
 \newcommand{\boardnd}[1]{\def\printboardnd{#1}}
 \newcommand{\boardrd}[1]{\def\printboardrd{#1}}
+\newcommand{\boardth}[1]{\def\printboardth{#1}}	% quarto membro (opcional)
 %---
 
 %-----------------------------------------------------------------
@@ -435,7 +436,7 @@
 				Orientador:~\theadvisor%
 				\ifundef{\thecoadvisor}{}{%
 					\par\vspace{6pt}%
-					Co-orientador:~\thecoadvisor%
+					Coorientador:~\thecoadvisor%
 				}%
 			\end{SingleSpace}
 		\end{minipage}%
@@ -489,6 +490,11 @@
 				\vspace{1.5cm}%
 				\rule{\textwidth}{1pt}\\%
 				\printboardrd\\%
+				\ifdef{\printboardth}{%
+					\vspace{1.5cm}%
+					\rule{\textwidth}{1pt}\\%
+					\printboardth\\%
+				}{}%
 			\end{SingleSpace}%
 		\end{minipage}%
 		\vfill%

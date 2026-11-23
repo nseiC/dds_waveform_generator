@@ -4,7 +4,7 @@ Este capítulo apresenta os resultados da síntese do projeto digital no \ac{fpg
 
 \section{Síntese e análise de tempo}
 
-O projeto foi compilado no Quartus Prime 18.1 Lite para o EP4CE115F29C7. A Tabela~\ref{tab:recursos} mostra os recursos usados. O gerador ocupa menos de 1\% dos elementos lógicos do \ac{fpga}. Os 32\,768~bits de memória correspondem às quatro tabelas de \(1024 \times 8\)~bits, e os quatro multiplicadores de \(9 \times 9\)~bits são os da conversão de frequência da Equação~(\ref{eq:ftw}). Os registradores de saída do barramento do \ac{dac} e o registrador de taxa dupla do seu clock foram efetivamente alocados nos elementos de entrada e saída, junto aos pinos.
+O projeto foi compilado no Quartus Prime 18.1 Lite para o EP4CE115F29C7. A Tabela~\ref{tab:recursos} mostra os recursos usados. O gerador ocupa menos de 1\% dos elementos lógicos do \ac{fpga}. Os 32\,768~bits de memória correspondem às quatro tabelas de \(1024 \times 8\)~bits, e os quatro multiplicadores de \(9 \times 9\)~bits são os da conversão de frequência da Equação~(\ref{eq:ftw}). Os registradores de saída do barramento do \ac{dac} e o registrador de taxa dupla do seu \eng{clock} foram efetivamente alocados nos elementos de entrada e saída, junto aos pinos.
 
 \begin{table}
 	\caption{Recursos do \acs{fpga} usados pelo projeto.}
@@ -21,13 +21,13 @@ O projeto foi compilado no Quartus Prime 18.1 Lite para o EP4CE115F29C7. A Tabel
 	\legend{Fonte~---~Autoria própria.}
 \end{table}
 
-A Tabela~\ref{tab:tempo} resume a análise de tempo, no modelo mais lento do dispositivo (1,2~V e 85~°C). O domínio de 10~MHz poderia operar a até 100,28~MHz, uma margem de dez vezes. O domínio do \ac{jtag} poderia operar a até 29,49~MHz, contra os 6~MHz máximos do USB-Blaster. Todas as folgas são positivas, e nenhum caminho ficou sem restrição de tempo.
+A Tabela~\ref{tab:tempo} resume a análise de tempo, no modelo mais lento do dispositivo (1,2~V e 85~°C). A lógica acionada pelo \eng{clock} de 10~MHz poderia operar a até 100,28~MHz, uma margem de dez vezes, e a lógica acionada pelo \eng{clock} do \ac{jtag}, a até 29,49~MHz, contra os 6~MHz máximos do USB-Blaster. Todas as folgas são positivas, e nenhum caminho ficou sem restrição de tempo.
 
 \begin{table}
 	\caption{Resultado da análise de tempo (modelo lento, 85~°C).}
 	\label{tab:tempo}
 	\begin{tabular}{l c c c}\toprule
-		Domínio de clock & Frequência máxima & Folga de \eng{setup} & Folga de \eng{hold}\\\midrule
+		\eng{Clock} & Frequência máxima & Folga de \eng{setup} & Folga de \eng{hold}\\\midrule
 		10~MHz (\ac{pll}) & 100,28~MHz & 90,0~ns & 0,32~ns\\
 		\cod{tck} (\ac{jtag}) & 29,49~MHz & 33,0~ns & 0,40~ns\\\bottomrule
 	\end{tabular}
@@ -38,7 +38,7 @@ A análise de metaestabilidade do Quartus identificou duas cadeias sincronizador
 
 \section{Verificação do núcleo digital}
 
-Os 16 \eng{testbenches} da Tabela~\ref{tab:testbenches} terminaram sem nenhum erro. A execução completa leva cerca de 2,5~min em um computador pessoal; os mais demorados são o \cod{tb\_frequency\_translator}, que percorre as \(2^{18}\) entradas, e o \cod{tb\_DDS}, que simula o modelo do \ac{pll}. As figuras de simulação desta seção e das seguintes foram desenhadas a partir dos sinais gravados nessas simulações. Antes de cada uma, uma figura mostra o bloco correspondente no RTL Viewer do Quartus, que desenha o circuito inferido a partir do \ac{vhdl}, depois da análise e elaboração do projeto. Os blocos menores, que não são discutidos aqui, têm a visão RTL e a simulação reunidas no Apêndice~\ref{ap:blocos}.
+Os 16 \eng{testbenches} da Tabela~\ref{tab:testbenches} terminaram sem nenhum erro. A execução completa leva cerca de 2,5~min em um computador pessoal; os mais demorados são o do conversor de frequência (\cod{tb\_frequency\_\allowbreak translator}), que percorre as \(2^{18}\) entradas, e o \cod{tb\_DDS}, que simula o modelo do \ac{pll}. As figuras de simulação desta seção e das seguintes foram desenhadas a partir dos sinais gravados nessas simulações. Antes de cada uma, uma figura mostra o bloco correspondente no RTL Viewer do Quartus, que desenha o circuito inferido a partir do \ac{vhdl}, depois da análise e elaboração do projeto. Os blocos menores, que não são discutidos aqui, têm a visão RTL e a simulação reunidas no Apêndice~\ref{ap:blocos}.
 
 \subsection{Conversão de frequência}
 
@@ -51,7 +51,7 @@ No RTL, o conversor de frequência é um único multiplicador, \cod{Mult0}, entr
 	\legend{Fonte~---~Autoria própria.}
 \end{figure}
 
-O \eng{testbench} percorreu as \(2^{18}\) frequências possíveis, de 0 a 262\,143~Hz, e comparou a palavra de sintonia de cada uma com o valor exato \(f \cdot 2^{32}/f_{clk}\). Como a multiplicação descarta a parte fracionária, a palavra calculada fica sempre a menos de uma unidade do valor exato, como previsto no Capítulo~\ref{cap:metodologia}. O pior caso, em 2\,752~Hz, ficou 0,99986~\ac{lsb} abaixo. Uma unidade de \(M\) é o menor passo de frequência do gerador, 2,33~mHz: no relógio da Figura~\ref{fig:relogio_fase}, é uma marca a mais ou a menos no salto do ponteiro, entre os 4,3 bilhões do mostrador. No pior caso, portanto, a saída fica 2,3~mHz abaixo do pedido, menos de uma parte por milhão em 2\,752~Hz.
+O \eng{testbench} percorreu as \(2^{18}\) frequências possíveis, de 0 a 262\,143~Hz, e comparou a palavra de sintonia de cada uma com o valor exato \(f \cdot 2^{32}/f_{clk}\). O erro absoluto ficou sempre abaixo de 1~\ac{lsb} de \(M\), como previsto no Capítulo~\ref{cap:metodologia}: o pior caso abaixo do valor exato foi de 0,99986~\ac{lsb}, em 2\,752~Hz, e o pior caso acima, de 0,003~\ac{lsb}, em 259\,908~Hz. O erro fica quase todo abaixo do valor exato porque a multiplicação descarta a parte fracionária; os pequenos erros acima vêm do arredondamento de \(K\) para cima. Uma unidade de \(M\) corresponde ao menor passo de frequência do acumulador, 2,33~mHz. No pior caso, portanto, a saída fica 2,3~mHz abaixo do pedido, menos de uma parte por milhão em 2\,752~Hz.
 
 \subsection{Acumulador de fase}
 
@@ -64,7 +64,7 @@ A Figura~\ref{fig:rtl_acc} mostra o acumulador de fase no RTL: o conversor de fr
 	\legend{Fonte~---~Autoria própria.}
 \end{figure}
 
-Para entender o que esse circuito faz, vale imaginar o acumulador como um relógio de um só ponteiro, com \(2^{32}\) marcas em volta do mostrador, cerca de 4,3 bilhões (Figura~\ref{fig:relogio_fase}). A cada clock, dez milhões de vezes por segundo, o ponteiro salta \(M\) marcas, e quando passa do topo continua a contagem do início, como um relógio de verdade. Cada volta completa é um período do sinal, e a frequência é o número de voltas por segundo. A tabela não enxerga as marcas uma a uma: o mostrador é dividido em 1024 setores, um por endereço, e a amostra só muda quando o ponteiro entra em outro setor. A roda de fase da Figura~\ref{fig:roda_fase} mostra a mesma ideia em escala reduzida.
+Para entender o que esse circuito faz, vale imaginar o acumulador como um relógio de um só ponteiro, com \(2^{32}\) marcas em volta do mostrador, cerca de 4,3 bilhões (Figura~\ref{fig:relogio_fase}). A cada \eng{clock}, dez milhões de vezes por segundo, o ponteiro salta \(M\) marcas, e quando passa do topo continua a contagem do início, como um relógio de verdade. Cada volta completa é um período do sinal, e a frequência é o número de voltas por segundo. A tabela não enxerga as marcas uma a uma: o mostrador é dividido em 1024 setores, um por endereço, e a amostra só muda quando o ponteiro entra em outro setor. A roda de fase da Figura~\ref{fig:roda_fase} mostra a mesma ideia em escala reduzida.
 
 \begin{figure}
 	\caption{O acumulador de fase como um relógio de \(2^{32}\) marcas e 1024 setores, para três valores de \(M\). Ilustração fora de escala.}
@@ -73,9 +73,9 @@ Para entender o que esse circuito faz, vale imaginar o acumulador como um relóg
 	\legend{Fonte~---~Autoria própria.}
 \end{figure}
 
-Com o menor salto possível, \(M = 1\), o ponteiro anda dez milhões de marcas por segundo, o que não chega a um grau, e leva 429,5~s, pouco mais de sete minutos, para dar uma volta. A frequência é de 2,33~mHz, o menor passo do gerador: cada unidade a mais em \(M\) acrescenta 2,33~mHz, e essa é a resolução \(\Delta f\). Para gerar 1~kHz, o ponteiro precisa dar uma volta a cada 10\,000 clocks, o que pede \(M = 2^{32}/10\,000 = 429\,496{,}7\). Como \(M\) é inteiro, o gerador usa 429\,496 e produz 999,9983~Hz, a 1,7~mHz do pedido, menos de um passo de resolução. Nesse caso, o ponteiro passa cerca de dez clocks em cada setor, e cada amostra da tabela se repete cerca de dez vezes. Na frequência máxima, de 262\,143~Hz, o salto é tão grande que a volta se completa em 38 clocks, e o ponteiro pula cerca de 27 setores de cada vez.
+Com o menor salto possível, \(M = 1\), o ponteiro anda dez milhões de marcas por segundo, o que não chega a um grau, e leva 429,5~s, pouco mais de sete minutos, para dar uma volta. A frequência é de 2,33~mHz, o menor passo do acumulador: cada unidade a mais em \(M\) acrescenta 2,33~mHz, e essa é a resolução \(\Delta f\). Para gerar 1~kHz, o ponteiro precisa dar uma volta a cada 10\,000 \eng{clocks}, o que pede \(M = 2^{32}/10\,000 = 429\,496{,}7\). Como \(M\) é inteiro, o gerador usa 429\,496 e produz 999,9983~Hz, a 1,7~mHz do pedido, menos de um passo de resolução. Nesse caso, o ponteiro passa cerca de dez \eng{clocks} em cada setor, e cada amostra da tabela se repete cerca de dez vezes. Na frequência máxima, de 262\,143~Hz, o salto é tão grande que a volta se completa em 38 \eng{clocks}, e o ponteiro pula cerca de 27 setores de cada vez.
 
-No \eng{testbench}, o endereço da tabela coincidiu com o do modelo de referência em todos os clocks, em 1~kHz e em trocas de frequência com o acumulador em operação. Em cada troca, o ponteiro continua do ponto em que estava e só passa a saltar com o novo \(M\). Por isso a troca de frequência não produz salto de fase. Com 0~Hz, o ponteiro fica parado.
+No \eng{testbench}, o endereço da tabela coincidiu com o do modelo de referência em todos os \eng{clocks}, em 1~kHz e em trocas de frequência com o acumulador em operação. Em cada troca, o ponteiro continua do ponto em que estava e só passa a saltar com o novo \(M\). Por isso a troca de frequência não produz salto de fase. Com 0~Hz, o ponteiro fica parado.
 
 \subsection{Tabelas de forma de onda}
 
@@ -88,7 +88,7 @@ A Figura~\ref{fig:rtl_lut} mostra a conversão de fase em amplitude no RTL: as t
 	\legend{Fonte~---~Autoria própria.}
 \end{figure}
 
-A Figura~\ref{fig:tb_lut} mostra, para cada memória, o valor lido em cada um dos 1024 endereços, percorridos em ordem embaralhada, sobre o conteúdo esperado dos arquivos \ac{mif}. As seis varreduras terminaram sem nenhuma diferença. A varredura (e) foi feita com a escrita de um novo padrão em toda a \ac{ram} ao mesmo tempo, e confirma que a escrita não perturba a leitura das outras tabelas; a varredura (f) confirma que a \ac{ram} devolve o padrão escrito, três períodos de uma senoide. A Figura~\ref{fig:tb_lut_lat} mostra a latência de dois clocks entre o endereço e a amostra.
+A Figura~\ref{fig:tb_lut} mostra, para cada memória, o valor lido em cada um dos 1024 endereços, percorridos em ordem embaralhada, sobre o conteúdo esperado dos arquivos \ac{mif}. As seis varreduras terminaram sem nenhuma diferença. A varredura (e) foi feita com a escrita de um novo padrão em toda a \ac{ram} ao mesmo tempo, e confirma que a escrita não perturba a leitura das outras tabelas; a varredura (f) confirma que a \ac{ram} devolve o padrão escrito, três períodos de uma senoide. A Figura~\ref{fig:tb_lut_lat} mostra a latência de dois \eng{clocks} entre o endereço e a amostra.
 
 \begin{figure}
 	\caption{Leitura das quatro memórias, endereço a endereço, comparada com o conteúdo esperado.}
@@ -98,7 +98,7 @@ A Figura~\ref{fig:tb_lut} mostra, para cada memória, o valor lido em cada um do
 \end{figure}
 
 \begin{figure}
-	\caption{Latência de dois clocks entre o endereço e a amostra nas memórias.}
+	\caption{Latência de dois \eng{clocks} entre o endereço e a amostra nas memórias.}
 	\label{fig:tb_lut_lat}
 	\includegraphics[width=\textwidth]{./figuras/tb_LUT_latencia}
 	\legend{Fonte~---~Autoria própria.}
@@ -124,10 +124,10 @@ O \eng{testbench} do núcleo \cod{dds\_core} comparou 14\,034 amostras de saída
 	\legend{Fonte~---~Autoria própria.}
 \end{figure}
 
-A Figura~\ref{fig:tb_core_lat} mostra a saída do \eng{reset} em 100~kHz. Durante o \eng{reset}, a amostra permanece em 128, o zero do sinal. Depois dele, o endereço avança 10 posições por clock (\(100~\text{kHz} \cdot 1024/10~\text{MHz} \approx 10{,}24\)), e cada endereço aparece na saída três clocks depois, como previsto.
+A Figura~\ref{fig:tb_core_lat} mostra a saída do \eng{reset} em 100~kHz. Durante o \eng{reset}, a amostra permanece em 128, o zero do sinal. Depois dele, o endereço avança 10 posições por \eng{clock} (\(100~\text{kHz} \cdot 1024/10~\text{MHz} \approx 10{,}24\)), e cada endereço aparece na saída três \eng{clocks} depois, como previsto.
 
 \begin{figure}
-	\caption{Saída do \eng{reset} no núcleo \acs{dds}: latência de três clocks entre o endereço e a amostra.}
+	\caption{Saída do \eng{reset} no núcleo \acs{dds}: latência de três \eng{clocks} entre o endereço e a amostra.}
 	\label{fig:tb_core_lat}
 	\includegraphics[width=\textwidth]{./figuras/tb_dds_core_latencia}
 	\legend{Fonte~---~Autoria própria.}
@@ -156,13 +156,13 @@ A Figura~\ref{fig:tb_vjtag} mostra dois comandos de frequência no bloco \cod{vj
 A Figura~\ref{fig:rtl_cmd_sync} mostra o \cod{cmd\_sync} no RTL: a cadeia de três \eng{flip-flops} do sincronizador (\cod{sync}), o registrador \cod{last}, que guarda o último nível visto, a comparação entre os dois e os registradores de saída \cod{valid} e \cod{data}.
 
 \begin{figure}
-	\caption{Visão RTL da passagem de comandos entre domínios de clock (\cod{cmd\_sync}).}
+	\caption{Visão RTL da passagem de comandos entre domínios de \eng{clock} (\cod{cmd\_sync}).}
 	\label{fig:rtl_cmd_sync}
 	\includegraphics[width=\textwidth]{./figuras/rtl_cmd_sync}
 	\legend{Fonte~---~Autoria própria.}
 \end{figure}
 
-A Figura~\ref{fig:tb_cmd_sync} mostra a passagem de um comando para o domínio de 10~MHz. A mudança de \cod{src\_toggle} percorre os três \eng{flip-flops} do sincronizador; quando chega ao último, o dado é copiado para \cod{dst\_data} e \cod{dst\_valid} pulsa por um clock. No \eng{testbench}, 300 comandos com dados e intervalos aleatórios, gerados por um clock de 6~MHz sem relação de fase com o de destino, foram entregues uma única vez, em ordem e com o dado correto, e um \eng{reset} no destino não repetiu nenhum comando.
+A Figura~\ref{fig:tb_cmd_sync} mostra a passagem de um comando para o domínio de 10~MHz. A mudança de \cod{src\_toggle} percorre os três \eng{flip-flops} do sincronizador; quando chega ao último, o dado é copiado para \cod{dst\_data} e \cod{dst\_valid} pulsa por um \eng{clock}. No \eng{testbench}, 300 comandos com dados e intervalos aleatórios, gerados por um \eng{clock} de 6~MHz sem relação de fase com o de destino, foram entregues uma única vez, em ordem e com o dado correto, e um \eng{reset} no destino não repetiu nenhum comando.
 
 \begin{figure}
 	\caption{Passagem de um comando do domínio do \cod{tck} para o de 10~MHz.}
@@ -180,7 +180,7 @@ A Figura~\ref{fig:rtl_jtag} mostra o \cod{jtag\_control} no RTL, com os três bl
 	\legend{Fonte~---~Autoria própria.}
 \end{figure}
 
-A Figura~\ref{fig:tb_jtag} mostra o caminho completo de um comando de 440~Hz no bloco \cod{jtag\_control}: do deslocamento no domínio do \cod{tck} até o registrador de frequência no domínio de 10~MHz. O registrador é atualizado 566~ns após o Update-DR, um tempo muito menor que o de um novo deslocamento. No mesmo \eng{testbench}, 64 escritas consecutivas na tabela geraram 64 pulsos de escrita, na ordem e com os endereços e dados corretos.
+A Figura~\ref{fig:tb_jtag} mostra o caminho completo de um comando de 440~Hz no bloco \cod{jtag\_control}: do deslocamento no domínio do \cod{tck} até o registrador de frequência, acionado pelo \eng{clock} de 10~MHz. O registrador é atualizado 566~ns após o Update-DR, um tempo muito menor que o de um novo deslocamento. No mesmo \eng{testbench}, 64 escritas consecutivas na tabela geraram 64 pulsos de escrita, na ordem e com os endereços e dados corretos.
 
 \begin{figure}
 	\caption{Comando de frequência do registrador de dados do \acs{jtag} até o registrador de frequência.}
@@ -189,7 +189,7 @@ A Figura~\ref{fig:tb_jtag} mostra o caminho completo de um comando de 440~Hz no 
 	\legend{Fonte~---~Autoria própria.}
 \end{figure}
 
-\section{Verificação do sistema}
+\section{Verificação do sistema}\label{sec:verif_sistema}
 
 A Figura~\ref{fig:rtl_dds} mostra a entidade do topo no RTL. Ela contém apenas as ligações entre o \ac{pll}, o \cod{reset\_sync}, o \cod{jtag\_interface} e o \cod{dds\_core}, além da porta OU que combina o botão de \eng{reset} com a indicação de travamento do \ac{pll}.
 
@@ -216,7 +216,7 @@ O \eng{testbench} \cod{tb\_system} reúne o controle e o núcleo e faz o papel d
 	\legend{Fonte~---~Autoria própria.}
 \end{figure}
 
-Por fim, o \eng{testbench} \cod{tb\_DDS} simula a entidade do topo, com o \ac{pll} e as memórias pelos modelos da Intel. A Figura~\ref{fig:tb_pll} mostra o travamento do \ac{pll}: o clock de 10~MHz surge, o \eng{LED} de travamento acende e o \eng{reset} interno é liberado três clocks depois. Com o \ac{pll} travado, o \eng{testbench} também confere que o clock do \ac{dac} tem 10~MHz, que sua borda de subida ocorre com o clock interno em nível baixo e que os bits do \ac{dac} ficam estáveis de 45~ns antes a 45~ns depois de cada borda. A Figura~\ref{fig:tb_dds} mostra os pinos do \ac{dac}: o seno de 1~kHz após a liberação do botão e o retorno ao código 128 quando o botão é pressionado novamente. A frequência medida nos pinos ficou dentro de 1~Hz de 1~kHz, a tolerância usada no \eng{testbench}.
+Por fim, o \eng{testbench} \cod{tb\_DDS} simula a entidade do topo, com o \ac{pll} e as memórias pelos modelos da Intel. A Figura~\ref{fig:tb_pll} mostra o travamento do \ac{pll}: o \eng{clock} de 10~MHz surge, o \eng{LED} de travamento acende e o \eng{reset} interno é liberado três \eng{clocks} depois. Com o \ac{pll} travado, o \eng{testbench} também confere que o \eng{clock} do \ac{dac} tem 10~MHz, que sua borda de subida ocorre com o \eng{clock} interno em nível baixo e que os bits do \ac{dac} ficam estáveis de 45~ns antes a 45~ns depois de cada borda. A Figura~\ref{fig:tb_dds} mostra os pinos do \ac{dac}: o seno de 1~kHz após a liberação do botão e o retorno ao código 128 quando o botão é pressionado novamente. A frequência medida nos pinos ficou dentro de 1~Hz de 1~kHz, a tolerância usada no \eng{testbench}.
 
 \begin{figure}
 	\caption{Travamento do \acs{pll} e liberação do \eng{reset} interno na entidade do topo.}
@@ -265,7 +265,7 @@ A Figura~\ref{fig:spice_fft} mostra o espectro dos dois pontos, calculado pelo L
 \begin{description}
 	\item[Harmônicas] --- principalmente ímpares, com a maior, a 9.ª, em \(-73{,}4\)~dBc, e distorção harmônica total, da 2.ª à 10.ª, de \(-70{,}9\)~dBc. Elas vêm da quantização em 8~bits: como o período tem exatamente 1024 amostras, o erro de quantização se repete a cada período e se concentra em harmônicas, em vez de se espalhar como ruído. O filtro não as altera, pois estão dentro da banda passante;
 	\item[Imagens da tabela] --- em \(1024 f_{out} \pm f_{out}\) (1,023 e 1,025~MHz). Em 1~kHz, a saída é uma escada de 1024 degraus por período, atualizada a 1,024~MHz, e a Equação~(\ref{eq:zoh}) passa a valer com essa taxa no lugar de \(f_{clk}\). Essa é a maior componente indesejada: \(-60{,}5\)~dBc antes do filtro, em acordo com o limite de \(6{,}02\,P\) da Equação~(\ref{eq:sfdr}), e \(-67{,}0\)~dBc depois, pois o filtro atenua cerca de 6~dB em \(f_0\), como esperado para \(Q = 0{,}5\);
-	\item[Imagens do clock] --- em \(f_{clk} \pm f_{out}\), em \(-96\)~dBc antes do filtro e \(-119\)~dBc depois, já próximas do piso numérico da simulação. Nesse ponto, a envoltória sinc da Equação~(\ref{eq:zoh}) vale cerca de \(f_{out}/f_{clk}\), ou \(-80\)~dB, e as transições do \acs{dac} e a banda limitada dos amplificadores atenuam um pouco mais.
+	\item[Imagens do \eng{clock}] --- em \(f_{clk} \pm f_{out}\), em \(-96\)~dBc antes do filtro e \(-119\)~dBc depois, já próximas do piso numérico da simulação. Nesse ponto, a envoltória sinc da Equação~(\ref{eq:zoh}) vale cerca de \(f_{out}/f_{clk}\), ou \(-80\)~dB, e as transições do \acs{dac} e a banda limitada dos amplificadores atenuam um pouco mais.
 \end{description}
 
 \begin{figure}
@@ -277,7 +277,7 @@ A Figura~\ref{fig:spice_fft} mostra o espectro dos dois pontos, calculado pelo L
 
 \section{Ensaios em bancada}\label{sec:bancada}
 
-A Figura~\ref{fig:bancada} mostra a montagem de bancada: a DE2-115, a placa analógica ligada ao conector de expansão, as fontes de \(\pm15\)~V e +10~V e o osciloscópio. Uma medição preliminar da placa analógica, feita em 3 de setembro de 2026 com o código legado (Seção~\ref{sec:legado}), é mostrada na Figura~\ref{fig:medicao}: um seno de 100,0~Hz com 5,08~V de pico a pico.
+A faixa de frequência completa, de 0 a 262\,143~Hz, foi verificada na simulação digital (Seção~\ref{sec:verif_sistema}). Em bancada, a saída da placa foi medida até 10~kHz e a saída do subtrator até 30~kHz. A Figura~\ref{fig:bancada} mostra a montagem: a DE2-115, a placa analógica ligada ao conector de expansão, as fontes de \(\pm15\)~V e +10~V e o osciloscópio. Uma medição preliminar da placa analógica, feita em 3 de setembro de 2026 com o código legado (Seção~\ref{sec:legado}), registrou na saída um seno de 100,0~Hz com 5,08~V de pico a pico; dessa medição só foi guardada uma fotografia da tela do osciloscópio, e por isso ela não é analisada aqui.
 
 \begin{figure}
 	\caption{Montagem de bancada.}
@@ -286,16 +286,11 @@ A Figura~\ref{fig:bancada} mostra a montagem de bancada: a DE2-115, a placa anal
 	\legend{Fonte~---~Autoria própria.}
 \end{figure}
 
-\begin{figure}
-	\caption{Medição preliminar na saída da placa analógica: seno de 100,0~Hz com 5,08~V de pico a pico.}
-	\label{fig:medicao}
-	\includegraphics[width=0.5\textwidth]{./figuras/medicao}
-	\legend{Fonte~---~Autoria própria.}
-\end{figure}
-
 \subsection{Condições dos ensaios}
 
-Os ensaios com o código final foram feitos em 5 de outubro de 2026, com a frequência e a forma de onda escolhidas pela interface gráfica. As medidas usaram um osciloscópio Tektronix TBS1102B, de 100~MHz, 2~GS/s e 8~bits, em modo de amostragem simples e com acoplamento AC. Em cada medida foram salvos a tela e os 2500 pontos do canal em um arquivo \ac{csv}; as formas de onda das figuras desta seção foram desenhadas a partir desses arquivos. As telas estão no Apêndice~\ref{ap:osciloscopio}, e os arquivos, na pasta \cod{analog/resultados/} do repositório.
+Os ensaios com o código final foram feitos em 5 de outubro de 2026, com a frequência e a forma de onda escolhidas pela interface gráfica. As telas do osciloscópio indicam 6 de outubro porque o relógio do instrumento estava adiantado em um dia. As medidas usaram um osciloscópio Tektronix TBS1102B, de 100~MHz, 2~GS/s e 8~bits, em modo de amostragem simples e com acoplamento AC. Em cada medida foram salvos a tela e os 2500 pontos do canal em um arquivo de valores separados por vírgula (\eng{Comma-Separated Values}, \acs{csv})\acuse{csv}; as formas de onda das figuras desta seção foram desenhadas a partir desses arquivos. As telas estão no Apêndice~\ref{ap:osciloscopio}, e os arquivos, na pasta \cod{analog/resultados/} do repositório.
+
+Os valores calculados a partir dos pontos vêm do \eng{script} \cod{docs/gerar\_figuras\_tcc.py}, que ajusta aos pontos de cada captura, por mínimos quadrados, um nível contínuo, a fundamental e as harmônicas até a 15.ª. A frequência da fundamental é procurada a até \(\pm50\)~ppm da frequência gerada, a tolerância esperada das bases de tempo; como cada captura tem poucos períodos, esse ajuste serve para posicionar o seno ideal, e a frequência medida é a do contador do osciloscópio. A amplitude é a da fundamental ajustada; a \ac{thd} soma as harmônicas da 2.ª à 15.ª; e a \ac{sinad} compara a fundamental com todo o restante do sinal. As \acp{fft} mostradas adiante são as calculadas pelo próprio osciloscópio, com janela retangular.
 
 Foram medidos dois pontos da placa:
 \begin{description}
@@ -314,7 +309,7 @@ As capturas a seguir foram feitas depois da correção. Para conferir, o desvio 
 
 \subsection{Frequência e formas de onda}
 
-A Tabela~\ref{tab:bancada} resume as medidas de seno nos dois pontos. A frequência gerada é a que o \ac{fpga} produz de fato, \(M f_{clk}/2^{32}\), com \(M\) calculado pela Equação~(\ref{eq:ftw}); a medida é a do contador do osciloscópio, de seis dígitos. A tabela traz também a amplitude de pico a pico, a \ac{sinad} e a \ac{thd}, calculadas a partir dos pontos de cada captura. Todas as medidas ficaram entre 0,7 e 12~ppm acima da frequência gerada, a maioria com cerca de 10~ppm. Esse desvio comum a todas as frequências é a diferença entre o oscilador de 50~MHz da DE2-115 e a base de tempo do osciloscópio, ambos com tolerância dessa ordem. A conversão de frequência, portanto, não acrescenta erro mensurável. Em 10~Hz o contador não mede, mas o ajuste de um seno aos pontos deu 9,99779~Hz, em acordo com os 9,99775~Hz previstos. Nessa frequência, o truncamento da palavra de sintonia, de até 2,33~mHz, fica visível: 225~ppm abaixo dos 10~Hz pedidos.
+A Tabela~\ref{tab:bancada} resume as medidas de seno nos dois pontos. A frequência gerada é a que o \ac{fpga} produz de fato, \(M f_{clk}/2^{32}\), com \(M\) calculado pela Equação~(\ref{eq:ftw}); a medida é a do contador do osciloscópio, de seis dígitos. A tabela traz também a amplitude de pico a pico da fundamental ajustada, a \ac{sinad} e a \ac{thd}, calculadas a partir dos pontos de cada captura. A diferença entre o maior e o menor ponto da captura é cerca de 1,6\,\% maior que a amplitude da fundamental, pois inclui o ruído e as harmônicas: em 100~Hz, 684 contra 673~mV. Todas as medidas ficaram entre 0,7 e 12~ppm acima da frequência gerada, a maioria com cerca de 10~ppm. Esse desvio comum a todas as frequências é a diferença entre o oscilador de 50~MHz da DE2-115 e a base de tempo do osciloscópio, ambos com tolerância dessa ordem. A conversão de frequência, portanto, não acrescenta erro mensurável. Em 10~Hz o contador não mede, mas o ajuste de um seno aos pontos deu 9,99779~Hz, em acordo com os 9,99775~Hz previstos. Nessa frequência, o truncamento da palavra de sintonia, de até 2,33~mHz, fica visível: 225~ppm abaixo dos 10~Hz pedidos.
 
 \begin{table}
 	\caption{Medidas de seno em bancada, na saída e no subtrator.}
@@ -343,9 +338,9 @@ A Figura~\ref{fig:bancada_senos} mostra os senos medidos na saída, com o seno a
 
 A \acs{sinad}, que compara a fundamental com todo o restante (harmônicas, ruído e quantização), ficou entre 34,1 e 37,2~dB até 1~kHz, o que corresponde a um \ac{enob} de 5,4 a 5,9~bits. Esse valor é limitado pela própria medida. Na escala de 100~mV/div, o conversor de 8~bits do osciloscópio tem degraus de 4~mV, e o seu erro de quantização, somado ao do \acs{dac}, cujo \acs{lsb} vale 2,65~mV nesse ponto, já limita a \acs{sinad} a cerca de 45~dB; o restante vem de ruído e da ondulação de 10~MHz. Pelo mesmo motivo, a \acs{thd} medida, de \(-43\) a \(-50\)~dBc, não permite confirmar os \(-70{,}9\)~dBc da simulação, o que exigiria um instrumento de maior resolução.
 
-No subtrator, a amplitude foi de 2,1~V de pico a pico, cerca de metade dos 3,97~V calculados para a corrente de escala completa de 1,99~mA em 1~k\(\Omega\) (Tabela~\ref{tab:spice}). Os resistores da referência, R1 e R2, são de 5~k\(\Omega\), como na simulação, o que mantém \(I_{REF}\) em 2~mA.
+No subtrator, a amplitude foi de 2,1~V de pico a pico, cerca de metade dos 3,97~V calculados para a corrente de escala completa de 1,99~mA em 1~k\(\Omega\) (Tabela~\ref{tab:spice}). Os resistores da referência, R1 e R2, são de 5~k\(\Omega\), como na simulação, o que manteria \(I_{REF}\) em 2~mA. A tensão de referência e os resistores do subtrator montados não foram medidos, e a causa dessa diferença não foi identificada.
 
-A Figura~\ref{fig:bancada_formas} mostra as demais formas de onda em 100~Hz: a rampa, a função sinc e a forma arbitrária, com a tabela do \ac{ecg} que a memória carrega ao ligar. Essa tabela tem dois batimentos por período, e por isso o contador mediu 199,998~Hz. Na rampa e na sinc, o contador mediu 99,9985 e 99,9993~Hz, também a menos de 10~ppm da frequência gerada.
+A Figura~\ref{fig:bancada_formas} mostra as demais formas de onda em 100~Hz: a onda triangular, a função sinc e a forma arbitrária, com a tabela do \ac{ecg} que a memória carrega ao ligar. Essa tabela tem dois batimentos por período, e por isso o contador mediu 199,998~Hz. Na onda triangular e na sinc, o contador mediu 99,9985 e 99,9993~Hz, também a menos de 10~ppm da frequência gerada.
 
 \begin{figure}
 	\caption{Demais formas de onda medidas na saída da placa, em 100~Hz.}
@@ -374,7 +369,7 @@ A Figura~\ref{fig:bancada_fft} mostra os espectros calculados pelo osciloscópio
 
 Em 10~kHz, a saída se afasta do seno perto de cada passagem pelo código 128, com desvios de até 92~\acs{lsb}, e volta a ele logo depois (Figura~\ref{fig:bancada_cruzamento}(a)). Longe dela, o desvio médio fica abaixo de 10~\acs{lsb}. Essa distorção leva a \acs{thd} da saída a \(-17{,}3\)~dBc. Em 1~kHz, ela aparece apenas como marcas estreitas nos cruzamentos (Figura~\ref{fig:osc_ab_seno_1kHz}) e pesa pouco: a perturbação dura alguns microssegundos, e a fração do período que ela ocupa cresce com a frequência.
 
-No mesmo seno de 10~kHz, a saída do subtrator segue o seno ajustado com desvio médio abaixo de 1~\acs{lsb} em todas as faixas de código, e a sua \acs{thd} é de \(-46{,}8\)~dBc (Figura~\ref{fig:bancada_cruzamento}(b)). No subtrator, outra distorção aparece só em 30~kHz, perto do vale do seno (Figura~\ref{fig:bancada_cruzamento}(c)). A simulação da Seção~\ref{sec:spice} não mostra nenhuma das duas; ela usa amplificadores operacionais genéricos e um modelo do DAC0800 sem picos de chaveamento próprios (Apêndice~\ref{ap:dac0800}).
+No mesmo seno de 10~kHz, a saída do subtrator segue o seno ajustado com desvio médio abaixo de 1~\acs{lsb} em todas as faixas de código, e a sua \acs{thd} é de \(-46{,}8\)~dBc (Figura~\ref{fig:bancada_cruzamento}(b)). No subtrator, outra distorção aparece só em 30~kHz, perto do vale do seno (Figura~\ref{fig:bancada_cruzamento}(c)). A simulação da Seção~\ref{sec:spice} não mostra nenhuma das duas; ela usa amplificadores operacionais genéricos e um modelo do DAC0800 sem picos de chaveamento próprios (Apêndice~\ref{ap:dac0800}). Como a distorção de 10~kHz aparece na saída e não no subtrator, ela surge em um dos estágios seguintes, o filtro, o ganho ou o seguidor, mas o estágio responsável não foi identificado.
 
 \begin{figure}
 	\caption{Um período do seno, com a amplitude normalizada, na saída e no subtrator.}

@@ -61,7 +61,7 @@ flowchart LR
     end
     subgraph FPGA["FPGA · DE2-115 · 10 MHz"]
         JTAG["Virtual JTAG"] --> ACC["Acumulador de fase<br/>32 bits, soma M a cada clock"]
-        ACC -- "10 bits de endereço" --> LUT["LUT<br/>seno · rampa · sinc · arbitrária"]
+        ACC -- "10 bits de endereço" --> LUT["LUT<br/>seno · triangular · sinc · arbitrária"]
     end
     subgraph PLACA["Placa analógica"]
         DAC["DAC0800"] --> AMP["I→V, filtro<br/>e ganho"]
@@ -86,7 +86,7 @@ $$
 |---|---|
 | Clock do DDS | 10 MHz (PLL a partir dos 50 MHz da placa) |
 | Acumulador de fase | 32 bits, resolução Δf = f<sub>clk</sub> / 2³² ≈ 2,33 mHz |
-| LUT | 1024 amostras × 8 bits, quatro formas (seno, rampa, sinc, arbitrária) |
+| LUT | 1024 amostras × 8 bits, quatro formas (seno, triangular, sinc, arbitrária) |
 | Frequência pedida pelo PC | 0 a 262 143 Hz, inteiro de 18 bits |
 | DAC | DAC0800 de 8 bits, I<sub>REF</sub> = 2 mA |
 | Filtro de reconstrução | Sallen-Key de 2ª ordem, f<sub>0</sub> ≈ 1 MHz |

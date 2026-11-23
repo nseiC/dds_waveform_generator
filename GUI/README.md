@@ -7,7 +7,7 @@ usando o `quartus_stp` do Quartus como ponte para o USB-Blaster. Não precisa de
 hardware além do cabo de gravação da placa.
 
 - Frequência de 0 a 262 143 Hz, com a FTW esperada calculada na hora
-- Forma de onda: seno, rampa, sinc ou arbitrária
+- Forma de onda: seno, triangular, sinc ou arbitrária
 - LUT arbitrária a partir de um `.mif` do Quartus, de um texto/CSV com 1024 valores ou de formas
   prontas (seno, quadrada, dente de serra, triangular), com gráfico e envio com barra de progresso
 - Console com o log do `quartus_stp` e um prompt Tcl para depurar
@@ -75,7 +75,7 @@ Virtual JTAG com **IR de 2 bits** e **DR de 18 bits** (LSB enviado primeiro), in
 |------|----------------------|------------------------------------------------------|
 | `00` | nenhuma              | —                                                    |
 | `01` | frequência           | f em Hz, 0 a 262 143                                 |
-| `10` | forma de onda        | bits 1..0: `00` seno, `01` rampa, `10` sinc, `11` arbitrária |
+| `10` | forma de onda        | bits 1..0: `00` seno, `01` triangular, `10` sinc, `11` arbitrária |
 | `11` | escrita na LUT       | `endereço(9..0) & dado(7..0)`                        |
 
 O valor só deve ser aplicado no **Update-DR**. Cada envio trava o JTAG (`device_lock`), faz um

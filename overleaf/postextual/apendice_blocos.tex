@@ -92,7 +92,7 @@ O registrador de saída (\cod{output\_register}) deve assumir o código 128 (\co
 
 \section{Sincronizador de reset}
 
-O sincronizador de \eng{reset} (\cod{reset\_sync}) é uma cadeia de três \eng{flip-flops} (\cod{chain}) com \eng{preset} assíncrono, que desloca zeros a cada clock (Figura~\ref{fig:rtl_rsync}). A Figura~\ref{fig:tb_rsync} mostra a entrada em \eng{reset} no instante em que \cod{rst\_in} sobe e a saída na terceira borda depois de \cod{rst\_in} cair.
+O sincronizador de \eng{reset} (\cod{reset\_sync}) é uma cadeia de três \eng{flip-flops} (\cod{chain}) com \eng{preset} assíncrono, que desloca zeros a cada \eng{clock} (Figura~\ref{fig:rtl_rsync}). A Figura~\ref{fig:tb_rsync} mostra a entrada em \eng{reset} no instante em que \cod{rst\_in} sobe e a saída na terceira borda depois de \cod{rst\_in} cair.
 
 \begin{figure}
 	\caption{Visão RTL do sincronizador de \eng{reset} (\cod{reset\_sync}).}
@@ -110,7 +110,7 @@ O sincronizador de \eng{reset} (\cod{reset\_sync}) é uma cadeia de três \eng{f
 
 \section{Registradores de controle}
 
-A Figura~\ref{fig:rtl_regs} mostra os registradores de controle (\cod{control\_registers}) no RTL: (a) as portas do bloco e (b) a lógica interna, com os registradores de configuração e os multiplexadores que os atualizam conforme a instrução. A Figura~\ref{fig:tb_regs} mostra a decodificação dos primeiros comandos do \eng{testbench}: frequência, forma de onda e escritas na tabela, cada uma com um pulso de um clock em \cod{lut\_we}.
+A Figura~\ref{fig:rtl_regs} mostra os registradores de controle (\cod{control\_registers}) no RTL: (a) as portas do bloco e (b) a lógica interna, com os registradores de configuração e os multiplexadores que os atualizam conforme a instrução. A Figura~\ref{fig:tb_regs} mostra a decodificação dos primeiros comandos do \eng{testbench}: frequência, forma de onda e escritas na tabela, cada uma com um pulso de um \eng{clock} em \cod{lut\_we}.
 
 \begin{figure}
 	\caption{Visão RTL dos registradores de controle (\cod{control\_registers}): (a) portas do bloco; (b) lógica interna.}

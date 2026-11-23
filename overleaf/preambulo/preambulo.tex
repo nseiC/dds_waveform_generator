@@ -3,6 +3,7 @@
 %-----------------------------------------------------------------
 
 \usepackage{multirow}	% célula em múltiplas linhas em uma tabela
+\usepackage{placeins}	% \FloatBarrier (Apêndice C)
 \usepackage{listings}	% listagem de código (Apêndice D)
 \lstset{basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true, breaklines=true,
 	numbers=left, numberstyle=\tiny, xleftmargin=2em, framexleftmargin=2em, frame=tb,
@@ -18,6 +19,25 @@
 
 % Nomes de entidades, sinais e arquivos do projeto
 \newcommand{\cod}[1]{\texttt{#1}}
+
+% Títulos das listas com inicial maiúscula só na primeira palavra, como a lista de siglas.
+% A classe ajusta \captionsbrazil, mas o idioma ativo é o brazilian, que tem os próprios nomes.
+\addto\captionsbrazilian{%
+	\renewcommand{\listfigurename}{Lista de figuras}%
+	\renewcommand{\listtablename}{Lista de tabelas}%
+}
+
+% Páginas só de figuras e tabelas preenchidas a partir do topo, sem espaços entre os floats
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{\floatsep}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+% Até três figuras por página, para as telas do osciloscópio do Apêndice C
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
 
 % Epígrafe mais larga que o padrão do memoir (0,4), para os versos não quebrarem
 \setlength{\epigraphwidth}{0.6\textwidth}
@@ -73,8 +93,7 @@
 }
 \DeclareAcronym{ip}{%
 	short=IP,%
-	long=Bloco de Propriedade Intelectual,%
-	long-plural-form=Blocos de Propriedade Intelectual,%
+	long=Propriedade Intelectual,%
 	foreign=\eng{Intellectual Property}%
 }
 \DeclareAcronym{jtag}{%

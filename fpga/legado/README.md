@@ -43,7 +43,7 @@ AB27). Todos em 3,3-V LVTTL.
 |---|---|---|
 | Taxa de amostras | 1 MHz (habilitação a cada 50 ciclos de 50 MHz) | 10 MHz (PLL) |
 | Acumulador de fase | 32 bits | 32 bits |
-| Tabelas | seno, 256 × 8 bits | seno, rampa, sinc e arbitrária regravável, 1024 × 8 bits |
+| Tabelas | seno, 256 × 8 bits | seno, triangular, sinc e arbitrária regravável, 1024 × 8 bits |
 | Frequência | cinco valores fixos, de 100 Hz a 300 kHz | qualquer inteiro de 0 a 262 143 Hz |
 | FTW | constantes calculadas à mão | multiplicação em ponto fixo no FPGA |
 | Controle | chaves da placa | PC, pelo Virtual JTAG e pela [GUI](../../GUI/README.md) |

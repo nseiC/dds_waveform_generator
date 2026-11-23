@@ -425,7 +425,7 @@ def fig_lut(W):
     edges = clk.rises()
     first = int(np.searchsorted(edges, 100e6, side="right"))  # o teste começa depois da descida de 100 ns
     n = 1025
-    titulos = ["(a) seno (ROM)", "(b) rampa (ROM)", "(c) sinc (ROM)", "(d) arbitrária: ECG inicial (RAM)",
+    titulos = ["(a) seno (ROM)", "(b) triangular (ROM)", "(c) sinc (ROM)", "(d) arbitrária: ECG inicial (RAM)",
                "(e) seno com escrita simultânea na RAM", "(f) arbitrária depois da escrita (RAM)"]
     pattern = np.array([round(128 + 120 * math.sin(2 * math.pi * 3 * a / 1024)) for a in range(1024)])
     tabelas = [read_mif("sine_1024x8.mif"), read_mif("triangle_1024x8.mif"), read_mif("sinc_1024x8.mif"),
@@ -476,7 +476,7 @@ def fig_dds_core(W):
     janelas = [
         ("(a) seno, 100 kHz", t_rst, t_rst + 30e9),
         ("(b) troca de 100 kHz para 262 kHz, sem salto de fase", fch[0] - 12e9, fch[0] + 18e9),
-        ("(c) rampa, 7 919 Hz", sch[0], sch[0] + 200e9),
+        ("(c) triangular, 7 919 Hz", sch[0], sch[0] + 200e9),
         ("(d) sinc, 7 919 Hz", sch[1], sch[1] + 200e9),
         ("(e) arbitrária, ECG inicial, 100 kHz", sch[2], sch[2] + 20e9),
         ("(f) dente de serra escrito na RAM, 100 kHz", sch[4], sch[4] + 20e9),
@@ -580,7 +580,7 @@ def fig_system(W):
     b.set_ylabel("f (kHz)")
     b.set_ylim(-10, 115)
     b.grid(color="#D5DDE5", lw=0.4)
-    nomes = {0: "seno", 1: "rampa", 2: "sinc", 3: "arbitrária"}
+    nomes = {0: "seno", 1: "triangular", 2: "sinc", 3: "arbitrária"}
     cores = {0: "#FCE3CF", 1: "#FFF4D6", 2: "#D9EDEA", 3: "#DCE3EE"}
     pts = [(0.0, 0)]
     for t, v in sch:

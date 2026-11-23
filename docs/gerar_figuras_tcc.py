@@ -173,9 +173,9 @@ def fig_roda_fase():
     """Roda de fase de 8 bits com LUT de 16 posições, M = 40, e as amostras resultantes."""
     n_bits, p_bits, m = 8, 4, 40
     full, bins = 2 ** n_bits, 2 ** p_bits
-    fig = plt.figure(figsize=(LARGURA, 2.7))
-    a = fig.add_axes([0.0, 0.03, 0.36, 0.94])
-    b = fig.add_axes([0.45, 0.2, 0.54, 0.72])
+    fig = plt.figure(figsize=(LARGURA, 2.95))
+    a = fig.add_axes([0.0, 0.1, 0.36, 0.88])
+    b = fig.add_axes([0.45, 0.3, 0.54, 0.66])
     a.set_aspect("equal")
     a.axis("off")
     r = 1.0
@@ -209,7 +209,7 @@ def fig_roda_fase():
     b.set_xlim(0, 19)
     b.set_ylim(-1.25, 1.25)
     b.grid(color=GRID, lw=0.4)
-    b.legend(loc="upper center", bbox_to_anchor=(0.5, 1.22), ncol=3, frameon=False, fontsize=7.5)
+    b.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=3, frameon=False, fontsize=7.5)
     virgula(b)
     salvar(fig, "roda_fase")
 
@@ -379,7 +379,7 @@ def read_mif(name: str) -> np.ndarray:
 
 
 def fig_luts():
-    tabs = [("(a) seno", "sine_1024x8.mif"), ("(b) rampa (triângulo)", "triangle_1024x8.mif"),
+    tabs = [("(a) seno", "sine_1024x8.mif"), ("(b) triangular", "triangle_1024x8.mif"),
             ("(c) sinc", "sinc_1024x8.mif"), ("(d) ECG sintético", "ecg_1024x8.mif")]
     fig, axs = plt.subplots(2, 2, figsize=(LARGURA, 3.9), sharex=True, sharey=True,
                             gridspec_kw={"hspace": 0.4, "wspace": 0.08})
@@ -549,20 +549,21 @@ def eixo_tempo(ax, t, v, cor=ACCENT, lw=0.9, **kw):
 
 
 def fig_bancada_senos(senos: list[dict]):
-    fig, axs = plt.subplots(2, 2, figsize=(LARGURA, 4.4), gridspec_kw={"hspace": 0.62, "wspace": 0.28})
+    fig, axs = plt.subplots(2, 2, figsize=(LARGURA, 4.6), gridspec_kw={"hspace": 0.62, "wspace": 0.28})
+    fig.subplots_adjust(bottom=0.17)
     for ax, s, rot, f in zip(axs.flat, senos, "abcd", ["10 Hz", "100 Hz", "1 kHz", "10 kHz"]):
         eixo_tempo(ax, s["t"], s["v"], label="medido")
         eixo_tempo(ax, s["t"], s["ideal"], cor=INK, lw=0.7, ls=(0, (4, 2)), label="seno ajustado")
         ax.set_ylabel("tensão (mV)")
         ax.set_title(f"({rot}) {f}", fontsize=8.5, loc="left")
-    fig.legend(*axs[0, 0].get_legend_handles_labels(), loc="upper right", ncol=2, frameon=False,
-               bbox_to_anchor=(0.99, 1.0))
+    fig.legend(*axs[0, 0].get_legend_handles_labels(), loc="lower center", ncol=2, frameon=False,
+               bbox_to_anchor=(0.5, 0.0))
     salvar(fig, "bancada_senos")
 
 
 def fig_bancada_formas():
     fig, axs = plt.subplots(1, 3, figsize=(LARGURA, 1.9), gridspec_kw={"wspace": 0.35})
-    for ax, (nome, titulo), rot in zip(axs, [("rampa_100Hz", "rampa"), ("sinc_100Hz", "sinc"),
+    for ax, (nome, titulo), rot in zip(axs, [("rampa_100Hz", "triangular"), ("sinc_100Hz", "sinc"),
                                             ("ecg_100Hz", "arbitrária (ECG)")], "abc"):
         t, v = ler_captura("AB", nome)
         eixo_tempo(ax, t, v)

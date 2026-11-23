@@ -35,7 +35,7 @@ Cada medida tem uma pasta com três arquivos de mesmo nome:
 | `AB/seno_100Hz` | seno de 100 Hz | 100 mV/div, 2,5 ms/div | `F0001` |
 | `AB/seno_1kHz` | seno de 1 kHz | 100 mV/div, 500 µs/div | `F0002` |
 | `AB/seno_10kHz` | seno de 10 kHz | 100 mV/div, 50 µs/div | `F0003` |
-| `AB/rampa_100Hz` | rampa de 100 Hz | 100 mV/div, 2,5 ms/div | `F0004` |
+| `AB/rampa_100Hz` | onda triangular de 100 Hz | 100 mV/div, 2,5 ms/div | `F0004` |
 | `AB/sinc_100Hz` | sinc de 100 Hz | 100 mV/div, 2,5 ms/div | `F0005` |
 | `AB/ecg_100Hz` | forma arbitrária com o ECG, 100 Hz (dois batimentos por período) | 100 mV/div, 2,5 ms/div | `F0006` (`ecg@100Hz`) |
 | `AB/fft_pico_harmonico` | FFT do seno de 100 Hz, até 2,5 kHz | 10 dB/div, 250 Hz/div | `F0007` (`FFT@pico_harmonico`) |
@@ -110,11 +110,11 @@ tabela acima e desenha as figuras de bancada do TCC (`bancada_*.pdf`).
     <td align="center"><sub>Seno de 10 kHz: distorção nos cruzamentos por zero</sub></td>
   </tr>
   <tr>
-    <td><img src="AB/rampa_100Hz/rampa_100Hz.png" alt="Rampa de 100 Hz na saída da placa"></td>
+    <td><img src="AB/rampa_100Hz/rampa_100Hz.png" alt="Onda triangular de 100 Hz na saída da placa"></td>
     <td><img src="AB/sinc_100Hz/sinc_100Hz.png" alt="Sinc de 100 Hz na saída da placa"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Rampa de 100 Hz</sub></td>
+    <td align="center"><sub>Onda triangular de 100 Hz</sub></td>
     <td align="center"><sub>Sinc de 100 Hz</sub></td>
   </tr>
   <tr>

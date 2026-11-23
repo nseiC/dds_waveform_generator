@@ -1,10 +1,10 @@
 \chapter{Metodologia}\label{cap:metodologia}
 
-Este capítulo descreve o projeto do gerador. Primeiro, apresenta a visão geral do sistema, suas especificações e a versão anterior do gerador, que serviu de ponto de partida; em seguida, o projeto do núcleo digital, do controle pelo computador, da verificação por simulação, da interface com o usuário e da placa analógica. Todos os arquivos do projeto (código \ac{vhdl}, \eng{testbenches}, interface, projeto da placa e simulações) estão disponíveis no repositório do trabalho \cite{seifert2026}; a organização do repositório é descrita no Apêndice~\ref{ap:repositorio}. Os instrumentos e os programas usados estão nos Apêndices~\ref{ap:instrumentos} e~\ref{ap:softwares}.
+Este capítulo descreve o projeto do gerador. Primeiro, apresenta a visão geral do sistema, suas especificações e o código legado, a primeira versão do gerador, que serviu de ponto de partida; em seguida, o projeto do núcleo digital, do controle pelo computador, da verificação por simulação, da interface com o usuário e da placa analógica. Todos os arquivos do projeto (código \ac{vhdl}, \eng{testbenches}, interface, projeto da placa e simulações) estão disponíveis no repositório do trabalho \cite{seifert2026}; a organização do repositório é descrita no Apêndice~\ref{ap:repositorio}. Os instrumentos e os programas usados estão nos Apêndices~\ref{ap:instrumentos} e~\ref{ap:softwares}.
 
 \section{Visão geral do sistema}
 
-O sistema tem três partes, mostradas na Figura~\ref{fig:sistema}. No computador, uma interface gráfica em Python envia os comandos através do programa \cod{quartus\_stp} e do USB-Blaster da DE2-115. No \ac{fpga}, o bloco de controle recebe os comandos pelo Virtual \ac{jtag} e configura o núcleo \ac{dds}, que entrega uma amostra de 8~bits a cada ciclo do clock de 10~MHz, gerado por um \ac{pll} a partir do oscilador de 50~MHz da placa. As amostras saem pelo conector de expansão da placa para a placa analógica, onde o DAC0800 as converte em corrente e os amplificadores operacionais as convertem em tensão, filtram e ajustam a amplitude.
+O sistema tem três partes, mostradas na Figura~\ref{fig:sistema}. No computador, uma interface gráfica em Python envia os comandos através do programa \cod{quartus\_stp} e do USB-Blaster da DE2-115. No \ac{fpga}, o bloco de controle recebe os comandos pelo Virtual \ac{jtag} e configura o núcleo \ac{dds}, que entrega uma amostra de 8~bits a cada ciclo do \eng{clock} de 10~MHz, gerado por um \ac{pll} a partir do oscilador de 50~MHz da placa. As amostras saem pelo conector de expansão da placa para a placa analógica, onde o DAC0800 as converte em corrente e os amplificadores operacionais as convertem em tensão, filtram e ajustam a amplitude.
 
 \begin{figure}
 	\caption{Diagrama de blocos do sistema.}
@@ -15,7 +15,7 @@ O sistema tem três partes, mostradas na Figura~\ref{fig:sistema}. No computador
 
 \section{Especificações}
 
-A Tabela~\ref{tab:especificacoes} reúne os parâmetros do gerador. A frequência de clock de 10~MHz foi escolhida pelo tempo de acomodação típico do DAC0800, de 100~ns \cite{ti2013}: com um clock mais rápido, as amostras mudariam antes de o conversor se acomodar. O acumulador de 32~bits dá a resolução de 2,33~mHz da Equação~(\ref{eq:resolucao}). A tabela de 1024~amostras (\(P = 10\)) limita os espúrios de truncamento a cerca de \(-60\)~dBc, valor próximo ao limite de cerca de 50~dB imposto pela quantização em 8~bits, conforme as Equações~(\ref{eq:snr}) e (\ref{eq:sfdr}).
+A Tabela~\ref{tab:especificacoes} reúne os parâmetros do gerador. A frequência de \eng{clock} de 10~MHz foi escolhida pelo tempo de acomodação típico do DAC0800, de 100~ns \cite{ti2013}: com um \eng{clock} mais rápido, as amostras mudariam antes de o conversor se acomodar. O acumulador de 32~bits dá a resolução de 2,33~mHz da Equação~(\ref{eq:resolucao}). Como a frequência é pedida em hertz inteiros, o passo comandável é de 1~Hz; a resolução de 2,33~mHz é o erro máximo entre a frequência pedida e a gerada. A tabela de 1024~amostras (\(P = 10\)) limita os espúrios de truncamento a cerca de \(-60\)~dBc, valor próximo ao limite de cerca de 50~dB imposto pela quantização em 8~bits, conforme as Equações~(\ref{eq:snr}) e (\ref{eq:sfdr}).
 
 A frequência é pedida pelo computador como um inteiro em hertz, de 18~bits, que é a largura do registrador de dados do protocolo (Seção~\ref{sec:controle}). A frequência máxima, de 262\,143~Hz, fica muito abaixo do limite de Nyquist de 5~MHz e garante pelo menos 38 amostras por período.
 
@@ -24,13 +24,14 @@ A frequência é pedida pelo computador como um inteiro em hertz, de 18~bits, qu
 	\label{tab:especificacoes}
 	\begin{tabular}{l l}\toprule
 		Parâmetro & Valor\\\midrule
-		Clock do \ac{dds} (\(f_{clk}\)) & 10~MHz, gerado por \ac{pll} a partir de 50~MHz\\
+		\eng{Clock} do \ac{dds} (\(f_{clk}\)) & 10~MHz, gerado por \ac{pll} a partir de 50~MHz\\
 		Acumulador de fase (\(N\)) & 32~bits\\
-		Resolução de frequência (\(\Delta f\)) & 2,33~mHz\\
+		Resolução do acumulador (\(\Delta f\)) & 2,33~mHz\\
+		Passo de frequência comandável & 1~Hz\\
 		Endereço da tabela (\(P\)) & 10~bits (1024 amostras por período)\\
 		Amostra e \ac{dac} (\(D\)) & 8~bits, binário deslocado (zero em 128)\\
 		Faixa de frequência & 0 a 262\,143~Hz, inteiro em hertz\\
-		Formas de onda & seno, rampa, sinc e arbitrária\\
+		Formas de onda & seno, triangular, sinc e arbitrária\\
 		Forma inicial da tabela arbitrária & eletrocardiograma sintético\\
 		Configuração após o \eng{reset} & seno de 1~kHz\\
 		Controle & computador, via Virtual \ac{jtag} e USB-Blaster\\\bottomrule
@@ -40,7 +41,7 @@ A frequência é pedida pelo computador como um inteiro em hertz, de 18~bits, qu
 
 \section{Ponto de partida: o código legado}\label{sec:legado}
 
-O projeto partiu de uma versão anterior do gerador, usada em bancada até setembro de 2026 e guardada no repositório em \cod{fpga/legado/}. Essa versão segue a arquitetura clássica da Figura~\ref{fig:dds_blocos}: um acumulador de fase de 32~bits e uma tabela de seno de 256 posições de 8~bits, endereçada pelos 8~bits mais significativos da fase. Todo o circuito roda no oscilador de 50~MHz da placa. Um contador gera um pulso de habilitação a cada 50 ciclos, de modo que o acumulador avança e o \ac{dac} recebe uma amostra nova a 1~MHz. A palavra de sintonia vem de cinco constantes calculadas à mão e escolhidas pelas chaves SW0 a SW4 da placa: 100~Hz, 1~kHz, 10~kHz, 100~kHz e 300~kHz. A amostra passa por um registrador antes dos pinos, e o pino 2 do conector de expansão leva um clock de 1~MHz para um \ac{dac} com registrador de entrada.
+O projeto partiu de uma primeira versão do gerador, desenvolvida pelo autor em maio de 2026, no início deste trabalho, e chamada aqui de código legado. Ela foi usada em bancada até setembro de 2026 e está guardada no repositório em \cod{fpga/legado/}. Essa versão segue a arquitetura clássica da Figura~\ref{fig:dds_blocos}: um acumulador de fase de 32~bits e uma tabela de seno de 256 posições de 8~bits, endereçada pelos 8~bits mais significativos da fase. Todo o circuito roda no oscilador de 50~MHz da placa. Um contador gera um pulso de habilitação a cada 50 ciclos, de modo que o acumulador avança e o \ac{dac} recebe uma amostra nova a 1~MHz. A palavra de sintonia vem de cinco constantes calculadas à mão e escolhidas pelas chaves SW0 a SW4 da placa: 100~Hz, 1~kHz, 10~kHz, 100~kHz e 300~kHz. A amostra passa por um registrador antes dos pinos, e o pino 2 do conector de expansão leva um \eng{clock} de 1~MHz para um \ac{dac} com registrador de entrada.
 
 Essa versão comprovou a cadeia completa, do \ac{fpga} à placa analógica, mas suas limitações orientaram o projeto final (Tabela~\ref{tab:legado}). Ela só gerava senos, em cinco frequências fixas, e qualquer outra frequência exigia recalcular a constante e recompilar o projeto. Com a taxa de 1~MHz, a 300~kHz restavam pouco mais de três amostras por período, e a tabela de 256 posições limita o maior espúrio de truncamento de fase a cerca de \(-48\)~dBc, pela Equação~(\ref{eq:sfdr}). O código tinha três entidades, com o divisor, a seleção de frequência e o registrador de saída reunidos no topo, e foi verificado apenas por inspeção visual das formas de onda no simulador. Do código legado, o projeto final manteve a pinagem do \ac{dac}, para que a placa analógica e o cabo continuassem os mesmos, e o registrador de saída.
 
@@ -50,12 +51,12 @@ Essa versão comprovou a cadeia completa, do \ac{fpga} à placa analógica, mas 
 	\begin{tabular}{p{0.2\textwidth} p{0.36\textwidth} p{0.36\textwidth}}\toprule
 		& Código legado & Projeto final\\\midrule
 		Taxa de amostras & 1~MHz, habilitação a cada 50 ciclos de 50~MHz & 10~MHz, gerada por um \ac{pll}\\
-		Tabelas & seno, \(256 \times 8\)~bits & seno, rampa, sinc e arbitrária regravável, \(1024 \times 8\)~bits\\
+		Tabelas & seno, \(256 \times 8\)~bits & seno, triangular, sinc e arbitrária regravável, \(1024 \times 8\)~bits\\
 		Frequência & cinco valores fixos, de 100~Hz a 300~kHz & qualquer inteiro de 0 a 262\,143~Hz\\
 		Palavra de sintonia & constantes calculadas à mão & multiplicação em ponto fixo no \ac{fpga}\\
 		Controle & chaves da placa & computador, pelo Virtual \ac{jtag}\\
 		Organização & três entidades & uma entidade por função\\
-		Verificação & inspeção visual no simulador & 16 \eng{testbenches} auto-verificáveis\\
+		Verificação & inspeção visual no simulador & 16 \eng{testbenches} autoverificáveis\\
 		Recursos & 72 elementos lógicos e 2\,048 bits de memória & 378 elementos lógicos e 32\,768 bits de memória\\\bottomrule
 	\end{tabular}
 	\legend{Fonte~---~Autoria própria.}
@@ -65,7 +66,7 @@ Essa versão comprovou a cadeia completa, do \ac{fpga} à placa analógica, mas 
 
 \subsection{Organização hierárquica}
 
-O projeto digital foi organizado em blocos encapsulados: cada função fica em uma entidade \ac{vhdl} própria, com portas bem definidas, e as entidades de nível mais alto apenas instanciam e ligam as de nível mais baixo. A entidade do topo, \cod{DDS}, não contém lógica: liga o \ac{pll}, o sincronizador de \eng{reset}, o controle pelo computador, o núcleo \ac{dds} e a saída de clock do \ac{dac} aos pinos da placa. A Figura~\ref{fig:hierarquia} mostra a hierarquia completa.
+O projeto digital foi organizado em blocos encapsulados: cada função fica em uma entidade \ac{vhdl} própria, com portas bem definidas, e as entidades de nível mais alto apenas instanciam e ligam as de nível mais baixo. A entidade do topo, \cod{DDS}, não contém lógica: liga o \ac{pll}, o sincronizador de \eng{reset}, o controle pelo computador, o núcleo \ac{dds} e a saída de \eng{clock} do \ac{dac} aos pinos da placa. A Figura~\ref{fig:hierarquia} mostra a hierarquia completa.
 
 As constantes compartilhadas, como as larguras do caminho de dados, os códigos das instruções do protocolo e os códigos das formas de onda, ficam em um único pacote, \cod{dds\_pkg}. Assim, cada valor é definido em um único lugar, e os blocos e os \eng{testbenches} usam as mesmas definições.
 
@@ -78,7 +79,7 @@ As constantes compartilhadas, como as larguras do caminho de dados, os códigos 
 
 \subsection{Acumulador de fase e conversão de frequência}
 
-O acumulador de fase (\cod{phase\_accumulator}) é composto por quatro blocos: o conversor de frequência (\cod{frequency\_translator}), o somador de 32~bits (\cod{word\_adder}), o registrador de fase (\cod{phase\_register}), que atualiza na borda de subida do clock e tem \eng{reset} assíncrono, e o truncador (\cod{truncator}), que entrega os 10~bits mais significativos da fase como endereço da tabela.
+O acumulador de fase (\cod{phase\_accumulator}) é composto por quatro blocos: o conversor de frequência (\cod{frequency\_translator}), o somador de 32~bits (\cod{word\_adder}), o registrador de fase (\cod{phase\_register}), que atualiza na borda de subida do \eng{clock} e tem \eng{reset} assíncrono, e o truncador (\cod{truncator}), que entrega os 10~bits mais significativos da fase como endereço da tabela.
 
 Pela Equação~(\ref{eq:fout}), a palavra de sintonia para uma frequência \(f\) é \(M = f \cdot 2^{32}/f_{clk}\), o que exigiria uma divisão. Como \(f_{clk}\) é fixo, a divisão foi substituída por uma multiplicação por uma constante em ponto fixo, com 24~bits fracionários:
 \begin{equation}\label{eq:ftw}
@@ -88,10 +89,10 @@ O produto de \(f\) (18~bits) por \(K\) (33~bits) tem 51~bits, e o deslocamento d
 
 \subsection{Tabelas de forma de onda}
 
-A conversão de fase em amplitude (\cod{LUT}) reúne quatro memórias de \(1024 \times 8\)~bits, implementadas pelo \ac{ip} \cod{altsyncram} nos blocos M9K, e um multiplexador (\cod{out\_mux}) controlado pelo sinal \cod{sel}. Três delas são \acp{rom} inicializadas por arquivos \ac{mif}, gerados conforme a Equação~(\ref{eq:lut_seno}):
+A conversão de fase em amplitude (\cod{LUT}) reúne quatro memórias de \(1024 \times 8\)~bits, implementadas pelo \ac{ip} \cod{altsyncram} nos blocos M9K, e um multiplexador (\cod{out\_mux}) controlado pelo sinal \cod{sel}. Três delas são \acp{rom} inicializadas por arquivos de inicialização de memória (\eng{Memory Initialization File}, \acs{mif})\acuse{mif}, gerados conforme a Equação~(\ref{eq:lut_seno}):
 \begin{itemize}
 	\item seno (\cod{sel} = \cod{00}): \(\operatorname{round}(128 + 127\sin(2\pi n/1024))\);
-	\item rampa (\cod{sel} = \cod{01}): subida e descida linear, em fase com o seno;
+	\item triangular (\cod{sel} = \cod{01}): subida e descida linear, em fase com o seno;
 	\item sinc (\cod{sel} = \cod{10}): \(\operatorname{round}(128 + 127\,\mathrm{sinc}((n-512)/64))\), com o argumento entre \(-8\) e 8.
 \end{itemize}
 
@@ -104,7 +105,7 @@ A quarta memória (\cod{sel} = \cod{11}) é uma \ac{ram} de duas portas, que gua
 	\legend{Fonte~---~Autoria própria.}
 \end{figure}
 
-As memórias registram o endereço e a saída, de modo que a amostra sai dois clocks depois do endereço. Após o multiplexador, a amostra passa por um registrador de saída (\cod{output\_register}), que no \eng{reset} assume o código 128, o zero do sinal. Esse registrador foi colocado nos registradores de entrada e saída do \ac{fpga}, junto aos pinos, para que os 8~bits mudem na mesma borda. Isso é importante porque o DAC0800 não tem registrador de entrada: bits que mudassem em instantes diferentes produziriam códigos intermediários na saída. O núcleo \cod{dds\_core} reúne o acumulador de fase, as tabelas e o registrador de saída; da fase até o pino do \ac{dac}, a latência é de três clocks.
+As memórias registram o endereço e a saída, de modo que a amostra sai dois \eng{clocks} depois do endereço. Após o multiplexador, a amostra passa por um registrador de saída (\cod{output\_register}), que no \eng{reset} assume o código 128, o zero do sinal. Esse registrador foi colocado nos registradores de entrada e saída do \ac{fpga}, junto aos pinos, para que os 8~bits mudem na mesma borda. Isso é importante porque o DAC0800 não tem registrador de entrada: bits que mudassem em instantes diferentes produziriam códigos intermediários na saída. O núcleo \cod{dds\_core} reúne o acumulador de fase, as tabelas e o registrador de saída; da fase até o pino do \ac{dac}, a latência é de três \eng{clocks}.
 
 \subsection{Controle pelo computador}\label{sec:controle}
 
@@ -123,20 +124,20 @@ O protocolo usa um registrador de instrução virtual de 2~bits e um registrador
 	\legend{Fonte~---~Autoria própria.}
 \end{table}
 
-O controle foi dividido em três blocos, um para cada domínio de clock e para a travessia entre eles:
+O controle foi dividido em três blocos, um para cada domínio de \eng{clock} e para a travessia entre eles:
 \begin{description}
 	\item[\cod{vjtag\_dr}] --- no domínio do \cod{tck}, desloca o registrador de dados durante o Shift-DR. No Update-DR, guarda a instrução e o valor deslocado e inverte o nível do sinal \cod{cmd\_toggle}, avisando que há um comando novo. No Capture-DR, carrega no registrador o último valor escrito com a mesma instrução, o que permite ler a configuração pelo \ac{jtag} para depuração. Na instrução \cod{00}, a saída \cod{tdo} vem de um registrador de \eng{bypass} de 1~bit;
-	\item[\cod{cmd\_sync}] --- passa o comando para o domínio de 10~MHz pela técnica do \eng{toggle} descrita na Seção~\ref{sec:cdc}: apenas \cod{cmd\_toggle} passa por um sincronizador de três \eng{flip-flops}; quando sua mudança é detectada, os 20~bits do comando já estão estáveis e são copiados, com um pulso de um clock em \cod{dst\_valid}. A técnica exige que dois comandos estejam separados por mais de quatro ciclos de 10~MHz (0,4~\(\mu\)s). Um deslocamento de 18~bits leva mais de 22 ciclos de \cod{tck}, ou 3,7~\(\mu\)s a 6~MHz, frequência máxima do USB-Blaster, de forma que o requisito é sempre atendido;
-	\item[\cod{control\_registers}] --- no domínio de 10~MHz, decodifica cada comando e atualiza os registradores de frequência e de forma de onda, ou gera um pulso de um clock na porta de escrita da \ac{ram}. Após o \eng{reset}, os registradores assumem 1~kHz e seno, de modo que a placa gera um sinal sem depender do computador.
+	\item[\cod{cmd\_sync}] --- passa o comando para o domínio de 10~MHz pela técnica do \eng{toggle} descrita na Seção~\ref{sec:cdc}: apenas \cod{cmd\_toggle} passa por um sincronizador de três \eng{flip-flops}; quando sua mudança é detectada, os 20~bits do comando já estão estáveis e são copiados, com um pulso de um \eng{clock} em \cod{dst\_valid}. A técnica exige que dois comandos estejam separados por mais de quatro ciclos de 10~MHz (0,4~\(\mu\)s). Um deslocamento de 18~bits leva mais de 22 ciclos de \cod{tck}, ou 3,7~\(\mu\)s a 6~MHz, frequência máxima do USB-Blaster, de forma que o requisito é sempre atendido;
+	\item[\cod{control\_registers}] --- no domínio de 10~MHz, decodifica cada comando e atualiza os registradores de frequência e de forma de onda, ou gera um pulso de um \eng{clock} na porta de escrita da \ac{ram}. Após o \eng{reset}, os registradores assumem 1~kHz e seno, de modo que a placa gera um sinal sem depender do computador.
 \end{description}
 
 Os três blocos foram agrupados na entidade \cod{jtag\_control}, que contém toda a lógica do controle mas não o \ac{ip} do Virtual \ac{jtag}. O \ac{ip} e o \cod{jtag\_control} são instanciados juntos em \cod{jtag\_interface}. Essa separação permite simular o controle completo, com o \eng{testbench} fazendo o papel do \ac{ip}, cujo modelo de simulação não gera sinais.
 
 \subsection{Clock, reset e pinagem}
 
-O \ac{pll} gera o clock de 10~MHz dividindo por cinco o oscilador de 50~MHz. O \eng{reset} do sistema vem do botão KEY[0] e da indicação de travamento do \ac{pll}, e passa por um sincronizador (\cod{reset\_sync}): entra em \eng{reset} de forma assíncrona, assim que o botão é pressionado, e sai em sincronia com o clock, três bordas depois de o botão ser solto. Assim, todos os registradores saem do \eng{reset} na mesma borda.
+O \ac{pll} gera o \eng{clock} de 10~MHz dividindo por cinco o oscilador de 50~MHz. O \eng{reset} do sistema vem do botão KEY[0] e da indicação de travamento do \ac{pll}, e passa por um sincronizador (\cod{reset\_sync}): entra em \eng{reset} de forma assíncrona, assim que o botão é pressionado, e sai em sincronia com o \eng{clock}, três bordas depois de o botão ser solto. Assim, todos os registradores saem do \eng{reset} na mesma borda.
 
-A Tabela~\ref{tab:pinos} mostra a pinagem, a mesma do código legado (Seção~\ref{sec:legado}), e a Figura~\ref{fig:pin_planner} mostra essas atribuições no Pin Planner do Quartus. O barramento do \ac{dac} usa os pinos 3 a 10 do conector de expansão, e o pino 1 é mantido em nível baixo como referência de terra no cabo. O pino 2 leva o clock de 10~MHz invertido, gerado pela entidade \cod{dac\_clock} com um registrador de saída de taxa dupla (\cod{altddio\_out}), o que evita passar o clock pela lógica. A borda de subida desse clock ocorre 50~ns depois da mudança dos bits, no meio da amostra. O DAC0800 não usa clock, mas o pino permite ligar um \ac{dac} com registrador de entrada e serve de gatilho para o osciloscópio. Dois \eng{LEDs} indicam o travamento do \ac{pll} e a chegada de cada comando do computador. A Tabela~\ref{tab:barramento} mostra o caminho de cada bit até o \acs{dac}: do pino do \acs{fpga} ao conector de expansão JP5 da DE2-115, dele ao conector J1 da placa analógica e, por fim, ao pino do DAC0800. A Figura~\ref{fig:jp5} mostra a disposição do JP5: os pinos ímpares ficam em uma fileira e os pares na outra, e o pino \(n\) corresponde ao GPIO[\(n - 1\)]. O fabricante numera as entradas do DAC0800 do bit mais significativo para o menos significativo, de B1 a B8, e por isso o bit 0 do \acs{fpga} chega à entrada B8, e o bit 7, à B1.
+A Tabela~\ref{tab:pinos} mostra a pinagem, a mesma do código legado (Seção~\ref{sec:legado}), e a Figura~\ref{fig:pin_planner} mostra essas atribuições no Pin Planner do Quartus. O barramento do \ac{dac} usa os pinos 3 a 10 do conector de expansão, e o pino 1 é mantido em nível baixo como referência de terra no cabo. O pino 2 leva o \eng{clock} de 10~MHz invertido, gerado pela entidade \cod{dac\_clock} com um registrador de saída de taxa dupla (\cod{altddio\_out}), o que evita passar o \eng{clock} pela lógica. A borda de subida desse \eng{clock} ocorre 50~ns depois da mudança dos bits, no meio da amostra. O DAC0800 não usa \eng{clock}, mas o pino permite ligar um \ac{dac} com registrador de entrada e serve de gatilho para o osciloscópio. Dois \eng{LEDs} indicam o travamento do \ac{pll} e a chegada de cada comando do computador. A Tabela~\ref{tab:barramento} mostra o caminho de cada bit até o \acs{dac}: do pino do \acs{fpga} ao conector de expansão JP5 da DE2-115, dele ao conector J1 da placa analógica e, por fim, ao pino do DAC0800. A Figura~\ref{fig:jp5} mostra a disposição do JP5: os pinos ímpares ficam em uma fileira e os pares na outra, e o pino \(n\) corresponde ao GPIO[\(n - 1\)]. O fabricante numera as entradas do DAC0800 do bit mais significativo para o menos significativo, de B1 a B8, e por isso o bit 0 do \acs{fpga} chega à entrada B8, e o bit 7, à B1.
 
 \begin{table}
 	\caption{Pinagem do \acs{fpga} na placa DE2-115.}
@@ -191,17 +192,17 @@ A Tabela~\ref{tab:pinos} mostra a pinagem, a mesma do código legado (Seção~\r
 	\caption{Conector de expansão JP5 da DE2-115, com o pino do \acs{fpga} ligado a cada posição.}
 	\label{fig:jp5}
 	\includegraphics[width=0.4\textwidth]{./figuras/jp5_gpio}
-	\legend{Fonte~---~Terasic Technologies \cite{terasic2010}.}
+	\legend{Fonte~---~\textcite{terasic2010}.}
 \end{figure}
 
 
-As restrições de tempo foram descritas em um arquivo \ac{sdc}: o clock de 50~MHz e os clocks derivados do \ac{pll}; o clock do \ac{jtag} como assíncrono em relação aos demais, já que a travessia é tratada pelo \cod{cmd\_sync}; e caminhos sem requisito de tempo para o botão, os \eng{LEDs}, o barramento do \ac{dac}, que não usa clock, e o próprio clock do \ac{dac}, cuja relação com os dados é fixada pelos registradores junto aos pinos.
+As restrições de tempo foram descritas em um arquivo \ac{sdc}: o \eng{clock} de 50~MHz e os \eng{clocks} derivados do \ac{pll}; o \eng{clock} do \ac{jtag} como assíncrono em relação aos demais, já que a travessia é tratada pelo \cod{cmd\_sync}; e caminhos sem requisito de tempo para o botão, os \eng{LEDs}, o barramento do \ac{dac}, que não usa \eng{clock}, e o próprio \eng{clock} do \ac{dac}, cuja relação com os dados é fixada pelos registradores junto aos pinos.
 
 \section{Verificação por simulação}
 
-Cada bloco do projeto digital tem um \eng{testbench} auto-verificável, escrito em \ac{vhdl}-2008 e executado no simulador GHDL \cite{ghdl2025}. Os blocos gerados pela Intel são simulados com os modelos da biblioteca \cod{altera\_mf}, distribuída com o Quartus. Cada \eng{testbench} compara a saída do bloco, ciclo a ciclo, com um modelo de referência escrito no próprio \eng{testbench}, conta os erros e termina com a mensagem \enquote{OK} apenas se não houver nenhum. Para o núcleo \ac{dds}, por exemplo, o modelo calcula a fase pela Equação~(\ref{eq:acumulador}), o endereço pelo truncamento e a amostra esperada pela tabela correspondente, considerando a latência de três clocks.
+Cada bloco do projeto digital tem um \eng{testbench} autoverificável, escrito em \ac{vhdl}-2008 e executado no simulador GHDL \cite{ghdl2025}. Os blocos gerados pela Intel são simulados com os modelos da biblioteca \cod{altera\_mf}, distribuída com o Quartus. Cada \eng{testbench} compara a saída do bloco, ciclo a ciclo, com um modelo de referência escrito no próprio \eng{testbench}, conta os erros e termina com a mensagem \enquote{OK} apenas se não houver nenhum. Para o núcleo \ac{dds}, por exemplo, o modelo calcula a fase pela Equação~(\ref{eq:acumulador}), o endereço pelo truncamento e a amostra esperada pela tabela correspondente, considerando a latência de três \eng{clocks}.
 
-Os blocos do controle são verificados com um modelo de comportamento do Virtual \ac{jtag}: procedimentos que geram o \cod{tck}, a instrução e a sequência Capture-DR, Shift-DR e Update-DR, como o \ac{ip} faria a cada comando do \cod{quartus\_stp}. A Tabela~\ref{tab:testbenches} lista os 16 \eng{testbenches} e o que cada um confere. Um \eng{script} compila os fontes e executa todos eles em sequência. Para as figuras deste texto, os \eng{testbenches} são executados gravando os sinais de interesse em arquivos \ac{vcd}, que um \eng{script} em Python lê e desenha.
+Os blocos do controle são verificados com um modelo de comportamento do Virtual \ac{jtag}: procedimentos que geram o \cod{tck}, a instrução e a sequência Capture-DR, Shift-DR e Update-DR, como o \ac{ip} faria a cada comando do \cod{quartus\_stp}. A Tabela~\ref{tab:testbenches} lista os 16 \eng{testbenches} e o que cada um confere. Um \eng{script} compila os fontes e executa todos eles em sequência. Para as figuras deste texto, os \eng{testbenches} são executados gravando os sinais de interesse em arquivos de mudança de valores (\eng{Value Change Dump}, \acs{vcd})\acuse{vcd}, que um \eng{script} em Python lê e desenha.
 
 \begin{table}
 	\caption{\eng{Testbenches} do projeto digital.}
@@ -223,7 +224,7 @@ Os blocos do controle são verificados com um modelo de comportamento do Virtual
 		\cod{tb\_control\_registers} & valores após o \eng{reset}, decodificação e pulso de escrita\\
 		\cod{tb\_jtag\_control} & do registrador de dados do \ac{jtag} até os registradores de configuração\\
 		\cod{tb\_system} & do comando do computador até a amostra do \ac{dac}, incluindo o envio de uma tabela\\
-		\cod{tb\_DDS} & entidade do topo com o \ac{pll}: clocks, \eng{LEDs}, seno de 1~kHz e \eng{reset}\\\bottomrule
+		\cod{tb\_DDS} & entidade do topo com o \ac{pll}: \eng{clocks}, \eng{LEDs}, seno de 1~kHz e \eng{reset}\\\bottomrule
 	\end{tabular}
 	\legend{Fonte~---~Autoria própria.}
 \end{table}
@@ -245,7 +246,7 @@ Para dispensar o terminal, a interface foi empacotada com o PyInstaller em um ex
 
 \section{Placa analógica}
 
-A placa analógica recebe os 8~bits pelo conector J1 e é alimentada com \(\pm15\)~V, para os amplificadores operacionais e o \ac{dac}, e +10~V, para a referência do \ac{dac}. O circuito tem cinco blocos, ligados conforme a Figura~\ref{fig:sistema}. Os valores a seguir são os da simulação do circuito, que segue a mesma topologia da placa.
+A placa analógica recebe os 8~bits pelo conector J1 e é alimentada com \(\pm15\)~V, para os amplificadores operacionais e o \ac{dac}, e +10~V, para a referência do \ac{dac}. O circuito tem cinco blocos, ligados conforme a Figura~\ref{fig:sistema}. Os valores a seguir são os nominais de projeto, usados na simulação; os valores dos componentes montados não foram medidos.
 
 O DAC0800 tem a referência de 10~V aplicada através de um resistor de 5~k\(\Omega\), o que, pela Equação~(\ref{eq:dac0800}), fixa \(I_{REF} = 2\)~mA e \(I_{FS} \approx 1{,}992\)~mA. Com o pino de limiar lógico no terra, o limiar das entradas é de 1,4~V, compatível com a lógica de 3,3~V do \ac{fpga}. Na placa, o pino DB7 do conector J1, que recebe o \ac{msb} da amostra, é ligado à entrada B1 do conversor, que é o seu \ac{msb}.
 
@@ -266,7 +267,7 @@ O ganho é ajustado por um amplificador inversor com um potenciômetro de 10~k\(
 
 A placa foi desenhada com mais um estágio depois do seguidor: um par complementar BC847 e BC857, polarizado por dois diodos LL4148 em classe AB, para aumentar a corrente de saída. Esse estágio foi retirado por apresentar distorção e resultados inesperados nos ensaios, e a saída passou a ser tomada diretamente do seguidor.
 
-A placa foi projetada no Altium Designer e fabricada em duas faces. A Figura~\ref{fig:pcb_esquematico} mostra o esquemático, a Figura~\ref{fig:pcb_layout}, o layout das trilhas, e a Figura~\ref{fig:placa}, a vista tridimensional e a placa montada. O esquemático e o layout ainda incluem o estágio classe AB (Q1, Q2, D1, D2, R11 e R12), que foi retirado da montagem. O circuito, sem o estágio classe AB, foi simulado no LTspice com um macromodelo comportamental do DAC0800, escrito pelo autor a partir das características típicas da folha de dados \cite{ti2013,seifert2026spice} e descrito no Apêndice~\ref{ap:dac0800}: referência, divisão da corrente entre as saídas, limiar lógico, tempo de comutação de 70~ns e limites de conformidade das saídas. Os estímulos das entradas digitais são fontes lineares por partes geradas a partir da simulação do \ac{vhdl}, para uma senoide de 1~kHz. A Figura~\ref{fig:ltspice} mostra o esquemático simulado, com os nós cujas tensões são analisadas no Capítulo~\ref{cap:resultados}.
+A placa foi projetada no Altium Designer e fabricada em duas faces. A Figura~\ref{fig:pcb_esquematico} mostra o esquemático, a Figura~\ref{fig:pcb_layout}, o \eng{layout} das trilhas, e a Figura~\ref{fig:placa}, a vista tridimensional e a placa montada. O esquemático e o \eng{layout} ainda incluem o estágio classe AB (Q1, Q2, D1, D2, R11 e R12), que foi retirado da montagem. O circuito, sem o estágio classe AB, foi simulado no LTspice com um macromodelo comportamental do DAC0800, escrito pelo autor a partir das características típicas da folha de dados \cite{ti2013,seifert2026spice} e descrito no Apêndice~\ref{ap:dac0800}: referência, divisão da corrente entre as saídas, limiar lógico, tempo de comutação de 70~ns e limites de conformidade das saídas. A simulação difere da placa em dois pontos: o estágio de ganho vem antes do filtro de reconstrução, e não depois, e o potenciômetro é o resistor de entrada do amplificador inversor, e não o de realimentação. Como os dois estágios são lineares e nenhum satura nas amplitudes usadas, a ordem não altera a resposta do conjunto. Os estímulos das entradas digitais são fontes lineares por partes geradas a partir da simulação do \ac{vhdl}, para uma senoide de 1~kHz. A Figura~\ref{fig:ltspice} mostra o esquemático simulado, com os nós cujas tensões são analisadas no Capítulo~\ref{cap:resultados}.
 
 \begin{figure}
 	\caption{Esquemático da simulação da placa analógica no LTspice: fontes dos estímulos (U7), DAC0800 (U1), conversor corrente-tensão (U2), estágio de ganho (U3), filtro de reconstrução (U4) e \eng{buffer} (U5).}
