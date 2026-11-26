@@ -99,12 +99,23 @@
 \end{frame}
 
 \begin{frame}{Justificativa}
-	\begin{itemize}
-		\item \textbf{Didática:} em um gerador comercial, o funcionamento interno fica oculto; aqui, cada etapa da DDS (acumulação de fase, truncamento, quantização, conversão e reconstrução) pode ser observada, medida e modificada;
-		\item \textbf{Flexibilidade:} a forma de onda é apenas o conteúdo de uma tabela, o que permite sinais que um gerador comum não oferece, como um eletrocardiograma sintético;
-		\item \textbf{Aproveitamento de recursos:} usa a DE2-115, já disponível no curso; o controle dispensa \eng{hardware} além do cabo de gravação, e a placa analógica usa componentes comuns (DAC0800, TL074);
-		\item \textbf{Integração:} reúne projeto digital, projeto analógico, \eng{software} e verificação.
-	\end{itemize}
+	\begin{columns}[c]
+		\begin{column}{0.6\textwidth}
+			\small
+			\begin{itemize}
+				\item \textbf{Didática:} em um gerador comercial, o funcionamento interno fica oculto; aqui, cada etapa da DDS (acumulação de fase, truncamento, quantização, conversão e reconstrução) pode ser observada, medida e modificada;
+				\item \textbf{Flexibilidade:} a forma de onda é apenas o conteúdo de uma tabela, o que permite sinais que um gerador comum não oferece, como um eletrocardiograma sintético;
+				\item \textbf{Aproveitamento de recursos:} usa a DE2-115, já disponível no curso; o controle dispensa \eng{hardware} além do cabo de gravação, e a placa analógica usa componentes comuns (DAC0800, TL074);
+				\item \textbf{Integração:} reúne projeto digital, projeto analógico, \eng{software} e verificação.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.38\textwidth}
+			\begin{figure}
+				\includegraphics[width=\textwidth]{inst_de2-115}
+				\caption{Placa de desenvolvimento Terasic DE2-115. Fonte: Terasic.}
+			\end{figure}
+		\end{column}
+	\end{columns}
 \end{frame}
 
 %=================================================================
