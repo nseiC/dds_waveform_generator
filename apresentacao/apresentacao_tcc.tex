@@ -168,14 +168,24 @@
 \end{frame}
 
 \begin{frame}{Acumulador de fase: a roda de fase}
-	\begin{figure}
-		\includegraphics[width=0.68\textwidth]{roda_fase}
-		\caption{Roda de fase com \(N = 8\), \(M = 40\) e tabela de 16 posições (\(P = 4\)).}
-	\end{figure}
-	\vspace{-2mm}
+	\begin{columns}[c]
+		\begin{column}{0.52\textwidth}
+			\begin{figure}
+				\includegraphics[width=\textwidth]{roda_fase}
+				\caption{Roda de fase com \(N = 8\), \(M = 40\) e tabela de 16 posições (\(P = 4\)).}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.46\textwidth}
+			\begin{block}{Como a frequência é gerada}
+				\small
+				Cada forma de onda tem a sua própria memória, que guarda \textbf{um único período} do sinal, e essa tabela é a mesma para qualquer frequência. Quem define a frequência é o \textbf{passo \(M\)}: com passos curtos, o ponteiro percorre a roda devagar e repete amostras; com passos longos, salta amostras e completa a volta mais depressa.
+			\end{block}
+		\end{column}
+	\end{columns}
+	\vspace{2mm}
 	\small
 	\begin{itemize}
-		\item O estouro natural do somador realiza a operação módulo \(2^N\); ao trocar \(M\), a fase continua de onde estava: \textbf{troca de frequência sem salto de fase};
+		\item Ao trocar \(M\), a fase continua de onde estava: \textbf{a frequência muda sem salto de fase};
 		\item Pelo teorema da amostragem, \(M < 2^{N-1}\), ou seja, \(f_{\text{out}} < f_{\text{clk}}/2\).
 	\end{itemize}
 \end{frame}
