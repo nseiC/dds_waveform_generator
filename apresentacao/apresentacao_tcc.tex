@@ -54,9 +54,8 @@
 \begin{frame}{Contexto e problema}
 	\begin{itemize}
 		\item Geradores de sinais estão entre os instrumentos mais usados no laboratório: alimentam o circuito sob teste com sinais de frequência e amplitude conhecidas.
-		\item Os geradores atuais são, em sua maioria, \alert{digitais}: calculam as amostras do sinal e as convertem em tensão por um DAC.
-		\item A técnica que os viabiliza é a \textbf{síntese digital direta} (DDS), descrita por Tierney, Rader e Gold (1971).
-		\item O FPGA reúne o que a DDS precisa: memória para as tabelas, multiplicadores, PLLs e lógica para o controle. O curso dispõe da placa DE2-115 (Cyclone IV E).
+		\item Os laboratórios do DAELN-CM dispõem \alert{apenas de geradores analógicos}, o que torna onerosa a automação de medidas; além disso, os alunos geralmente confundem conceitos como resposta em frequência e estabilidade.
+		\item A técnica dos geradores digitais é a \textbf{síntese digital direta} (DDS), descrita por Tierney, Rader e Gold (1971). O FPGA reúne o que ela precisa (memória para as tabelas, multiplicadores, PLLs e lógica para o controle), e o curso dispõe da placa DE2-115 (Cyclone IV E).
 	\end{itemize}
 	\begin{block}{Proposta}
 		Desenvolver um gerador de formas de onda por DDS completo, \textbf{do código em VHDL ao conector de saída}, controlado pelo computador através do próprio cabo de gravação da placa (Virtual JTAG).
