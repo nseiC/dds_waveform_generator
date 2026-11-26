@@ -75,19 +75,27 @@
 
 \begin{frame}{Objetivos}
 	\begin{block}{Objetivo geral}
-		Desenvolver um gerador de formas de onda por síntese digital direta em FPGA, controlado por computador, capaz de gerar senoides, ondas triangulares, funções sinc e formas arbitrárias de 0 a 262\,143~Hz, em passos de 1~Hz.
+		Desenvolver, em um primeiro momento, um protótipo inicial de gerador de formas de onda por síntese digital direta em FPGA, controlado por computador, capaz de gerar senoides, ondas triangulares, funções sinc e formas arbitrárias.
 	\end{block}
-	\vspace{1mm}
-	\textbf{Objetivos específicos:}
-	\footnotesize
-	\begin{itemize}
-		\item Núcleo DDS em VHDL: acumulador de 32~bits, tabelas de \(1024 \times 8\)~bits e conversão de frequência sem divisores;
-		\item Controle pelo Virtual JTAG, com travessia segura entre domínios de \eng{clock} e escrita da forma arbitrária em operação;
-		\item Projeto em blocos encapsulados, cada um verificado por \eng{testbench} autoverificável;
-		\item Placa analógica de saída (DAC, conversão I\(\to\)V, filtro de reconstrução e ajuste de amplitude), avaliada em SPICE;
-		\item Interface gráfica para a frequência, a forma de onda e a tabela arbitrária;
-		\item Validação do sistema completo em bancada.
-	\end{itemize}
+	\begin{columns}[c]
+		\begin{column}{0.58\textwidth}
+			\textbf{Objetivos específicos:}
+			\small
+			\begin{itemize}
+				\setlength{\itemsep}{1pt}
+				\item Núcleo DDS em VHDL (acumulador de 32~bits, tabelas de \(1024 \times 8\)~bits e conversão de frequência sem divisores), controlado pelo computador via Virtual JTAG;
+				\item Projeto da placa analógica de saída;
+				\item Simulação prévia dos circuitos e sistemas antes da implementação, tanto da parte digital quanto da analógica;
+				\item Validação do sistema completo em bancada.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.4\textwidth}
+			\begin{figure}
+				\includegraphics[width=0.92\textwidth]{ecg_osciloscopio}
+				\caption{Eletrocardiograma sintético gerado pelo protótipo, medido em bancada.}
+			\end{figure}
+		\end{column}
+	\end{columns}
 \end{frame}
 
 \begin{frame}{Justificativa}
