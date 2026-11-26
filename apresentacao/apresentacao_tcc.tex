@@ -14,6 +14,8 @@
 \usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc}
 
 \usetheme{UTFPRCM}
 \graphicspath{{./figuras/}}
@@ -124,25 +126,42 @@
 
 \begin{frame}{Síntese Digital Direta (DDS)}
 	\begin{center}
-		\includegraphics[width=0.56\textwidth]{dds_blocos}
+		\includegraphics[width=0.5\textwidth]{dds_blocos}
 	\end{center}
-	\vspace{-2mm}
+	\vspace{-4mm}
 	\begin{columns}[T]
-		\begin{column}{0.48\textwidth}
-			\footnotesize
-			\begin{itemize}
-				\item \(N\): bits do acumulador de fase (32);
-				\item \(M\): palavra de sintonia (FTW), somada à fase a cada \eng{clock};
-				\item \(P\): bits de endereço da tabela (10 \(\Rightarrow\) 1024 amostras);
-				\item \(D\): bits de cada amostra e do DAC (8).
-			\end{itemize}
+		\begin{column}{0.55\textwidth}
+			{\footnotesize \textbf{Acumulador de fase:} somador de \(N\)~bits cuja saída é registrada e realimentada.\par}
+			\vspace{1mm}
+			\begin{center}
+				\begin{tikzpicture}[font=\scriptsize, scale=0.9, transform shape, >=stealth, node distance=5mm,
+						blk/.style={draw=utfprcinza, fill=utfpramarelo, rounded corners=1pt, minimum height=8mm, align=center}]
+					\node (M) {\(M\)};
+					\node[draw=utfprcinza, fill=utfpramarelo, circle, inner sep=1pt, right=of M] (sum) {\(+\)};
+					\node[below=0.5mm of sum, font=\tiny] {somador};
+					\node[blk, right=7mm of sum] (reg) {Registrador\\de fase};
+					\node[right=12mm of reg] (out) {\(\phi[k]\)};
+					\node[below=5mm of reg] (clk) {\eng{clock}};
+					\draw[->] (M) -- (sum);
+					\draw[->] (sum) -- node[above, font=\tiny] {\(N\)} (reg);
+					\draw[->] (reg) -- coordinate[pos=0.35] (tap) (out);
+					\fill (tap) circle (0.8pt);
+					\draw[->] (tap) -- ++(0,6mm) -| node[pos=0.25, above, font=\tiny] {realimentação} (sum.north);
+					\draw[->] (clk) -- (reg.south);
+					\node[right=0mm of out, font=\tiny, align=left] {\(P\) bits mais\\significativos\\\(\to\) LUT};
+				\end{tikzpicture}
+			\end{center}
 		\end{column}
-		\begin{column}{0.48\textwidth}
-			\begin{block}{Frequência de saída e resolução}
+		\begin{column}{0.42\textwidth}
+			\begin{block}{Equações}
+				\vspace{-2mm}
+				\[\phi[k] = \left(\phi[k-1] + M\right) \bmod 2^{N}\]
+				\vspace{-5mm}
 				\[
 					f_{\text{out}} = \frac{M \cdot f_{\text{clk}}}{2^{N}}, \qquad
-					\Delta f = \frac{f_{\text{clk}}}{2^{N}} \approx 2{,}33~\text{mHz}
+					\Delta f = \frac{f_{\text{clk}}}{2^{N}}
 				\]
+				{\scriptsize Neste trabalho: \(N = 32\), \(P = 10\) (1024 amostras), \(D = 8\) e \(f_{\text{clk}} = 10\)~MHz \(\Rightarrow \Delta f \approx 2{,}33\)~mHz.\par}
 			\end{block}
 		\end{column}
 	\end{columns}
