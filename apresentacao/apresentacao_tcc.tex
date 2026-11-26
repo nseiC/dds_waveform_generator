@@ -1,0 +1,708 @@
+%-----------------------------------------------------------------
+% Apresentação do TCC: Gerador de formas de onda por síntese digital
+% direta em FPGA (Nicholas Seifert, UTFPR Campo Mourão).
+%
+% Compilar com pdflatex (duas vezes, para o sumário e o total de slides):
+%   pdflatex apresentacao_tcc.tex
+% O tema está em beamerthemeUTFPRCM.sty e as figuras em figuras/.
+%-----------------------------------------------------------------
+\documentclass[aspectratio=169]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+
+\usetheme{UTFPRCM}
+\graphicspath{{./figuras/}}
+
+% Nomes de entidades, sinais e arquivos do projeto
+\newcommand{\cod}[1]{\texttt{#1}}
+% Termos em inglês
+\newcommand{\eng}[1]{\textit{#1}}
+
+%-----------------------------------------------------------------
+% DADOS DA CAPA E DO RODAPÉ
+%-----------------------------------------------------------------
+\title[Gerador de formas de onda DDS em FPGA]{Gerador de formas de onda por\texorpdfstring{\\}{ }síntese digital direta em FPGA}
+\subtitle{Trabalho de Conclusão de Curso --- Engenharia Eletrônica}
+\author[Nicholas Seifert]{\texorpdfstring{Nicholas Seifert\\[3mm]
+	Orientador: Prof.\ Dr.\ André Luis Régis Monteiro\\
+	Coorientador: Prof.\ Dr.\ Márcio Rodrigues da Cunha}{Nicholas Seifert}}
+\institute[UTFPR-CM]{Universidade Tecnológica Federal do Paraná --- Campus Campo Mourão\texorpdfstring{\\}{ }
+	Departamento Acadêmico de Engenharia Eletrônica (DAELN-CM)}
+\date[2026]{Campo Mourão, 2026}
+
+
+\begin{document}
+
+%-----------------------------------------------------------------
+\begin{frame}
+	\titlepage
+\end{frame}
+
+\begin{frame}{Roteiro}
+	\tableofcontents
+\end{frame}
+
+%=================================================================
+\section{Introdução}
+%=================================================================
+
+\begin{frame}{Contexto e problema}
+	\begin{itemize}
+		\item Geradores de sinais estão entre os instrumentos mais usados no laboratório: alimentam o circuito sob teste com sinais de frequência e amplitude conhecidas.
+		\item Os geradores atuais são, em sua maioria, \alert{digitais}: calculam as amostras do sinal e as convertem em tensão por um DAC.
+		\item A técnica que os viabiliza é a \textbf{síntese digital direta} (DDS), descrita por Tierney, Rader e Gold (1971).
+		\item O FPGA reúne o que a DDS precisa: memória para as tabelas, multiplicadores, PLLs e lógica para o controle. O curso dispõe da placa DE2-115 (Cyclone IV E).
+	\end{itemize}
+	\begin{block}{Proposta}
+		Desenvolver um gerador de formas de onda por DDS completo, \textbf{do código em VHDL ao conector de saída}, controlado pelo computador através do próprio cabo de gravação da placa (Virtual JTAG).
+	\end{block}
+\end{frame}
+
+\begin{frame}{Objetivos}
+	\begin{block}{Objetivo geral}
+		Desenvolver um gerador de formas de onda por síntese digital direta em FPGA, controlado por computador, capaz de gerar senoides, ondas triangulares, funções sinc e formas arbitrárias de 0 a 262\,143~Hz, em passos de 1~Hz.
+	\end{block}
+	\vspace{1mm}
+	\textbf{Objetivos específicos:}
+	\footnotesize
+	\begin{itemize}
+		\item Núcleo DDS em VHDL: acumulador de 32~bits, tabelas de \(1024 \times 8\)~bits e conversão de frequência sem divisores;
+		\item Controle pelo Virtual JTAG, com travessia segura entre domínios de \eng{clock} e escrita da forma arbitrária em operação;
+		\item Projeto em blocos encapsulados, cada um verificado por \eng{testbench} autoverificável;
+		\item Placa analógica de saída (DAC, conversão I\(\to\)V, filtro de reconstrução e ajuste de amplitude), avaliada em SPICE;
+		\item Interface gráfica para a frequência, a forma de onda e a tabela arbitrária;
+		\item Validação do sistema completo em bancada.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Justificativa}
+	\begin{itemize}
+		\item \textbf{Didática:} em um gerador comercial, o funcionamento interno fica oculto; aqui, cada etapa da DDS (acumulação de fase, truncamento, quantização, conversão e reconstrução) pode ser observada, medida e modificada;
+		\item \textbf{Flexibilidade:} a forma de onda é apenas o conteúdo de uma tabela, o que permite sinais que um gerador comum não oferece, como um eletrocardiograma sintético;
+		\item \textbf{Aproveitamento de recursos:} usa a DE2-115, já disponível no curso; o controle dispensa \eng{hardware} além do cabo de gravação, e a placa analógica usa componentes comuns (DAC0800, TL074);
+		\item \textbf{Integração:} reúne projeto digital, projeto analógico, \eng{software} e verificação.
+	\end{itemize}
+\end{frame}
+
+%=================================================================
+\section{Fundamentação teórica}
+%=================================================================
+
+\begin{frame}{Síntese Digital Direta (DDS)}
+	\begin{center}
+		\includegraphics[width=0.56\textwidth]{dds_blocos}
+	\end{center}
+	\vspace{-2mm}
+	\begin{columns}[T]
+		\begin{column}{0.48\textwidth}
+			\footnotesize
+			\begin{itemize}
+				\item \(N\): bits do acumulador de fase (32);
+				\item \(M\): palavra de sintonia (FTW), somada à fase a cada \eng{clock};
+				\item \(P\): bits de endereço da tabela (10 \(\Rightarrow\) 1024 amostras);
+				\item \(D\): bits de cada amostra e do DAC (8).
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{block}{Frequência de saída e resolução}
+				\[
+					f_{\text{out}} = \frac{M \cdot f_{\text{clk}}}{2^{N}}, \qquad
+					\Delta f = \frac{f_{\text{clk}}}{2^{N}} \approx 2{,}33~\text{mHz}
+				\]
+			\end{block}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Acumulador de fase}
+	\begin{figure}
+		\includegraphics[width=0.68\textwidth]{roda_fase}
+		\caption{Roda de fase com \(N = 8\), \(M = 40\) e tabela de 16 posições (\(P = 4\)).}
+	\end{figure}
+	\vspace{-2mm}
+	\small
+	\begin{itemize}
+		\item O estouro natural do somador realiza a operação módulo \(2^N\); ao trocar \(M\), a fase continua de onde estava: \textbf{troca de frequência sem salto de fase};
+		\item Pelo teorema da amostragem, \(M < 2^{N-1}\), ou seja, \(f_{\text{out}} < f_{\text{clk}}/2\).
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Limites espectrais da DDS}
+	\begin{columns}[c]
+		\begin{column}{0.5\textwidth}
+			\begin{block}{Quantização de amplitude (\(D\) bits)}
+				\[\mathrm{SNR} \approx 6{,}02\,D + 1{,}76~\text{dB} \;\Rightarrow\; \approx 50~\text{dB}\]
+			\end{block}
+			\begin{block}{Truncamento de fase (\(P\) bits)}
+				\[\mathrm{SFDR} \approx 6{,}02\,P~\text{dBc} \;\Rightarrow\; \approx 60~\text{dBc}\]
+			\end{block}
+			\begin{block}{Retenção de ordem zero (DAC)}
+				\[\left|H_{\mathrm{ZOH}}(f)\right| = \left|\frac{\sin(\pi f/f_{\text{clk}})}{\pi f/f_{\text{clk}}}\right|\]
+				{\small Imagens em \(k f_{\text{clk}} \pm f_{\text{out}}\), atenuadas pelo filtro.}
+			\end{block}
+		\end{column}
+		\begin{column}{0.47\textwidth}
+			\begin{figure}
+				\includegraphics[height=0.64\textheight]{espectros}
+				\caption{(a) Espectro simulado com \(N = 32\), \(P = 10\), \(D = 8\); (b) saída do DAC e efeito do filtro.}
+			\end{figure}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{FPGA, VHDL e Virtual JTAG}
+	\begin{columns}[T]
+		\begin{column}{0.48\textwidth}
+			\begin{block}{Cyclone IV E (DE2-115)}
+				\begin{itemize}
+					\item EP4CE115F29C7: 114\,480 elementos lógicos;
+					\item 432 blocos M9K (3,98~Mbit), 266 multiplicadores \(18 \times 18\) e 4 PLLs;
+					\item Oscilador de 50~MHz e gravador USB-Blaster integrado.
+				\end{itemize}
+			\end{block}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{block}{Virtual JTAG}
+				\begin{itemize}
+					\item A porta JTAG de gravação é compartilhada com a lógica do usuário;
+					\item TAP virtual: \cod{tck}, \cod{tdi}, \cod{tdo}, \cod{ir\_in} e os estados Capture, Shift e Update-DR;
+					\item No computador: \cod{quartus\_stp}, com comandos Tcl.
+				\end{itemize}
+			\end{block}
+		\end{column}
+	\end{columns}
+	\vspace{3mm}
+	\begin{itemize}
+		\item VHDL: entidades e arquiteturas; o mesmo código é \textbf{sintetizado} (Quartus Prime) e \textbf{simulado} (GHDL), dentro de \eng{testbenches} autoverificáveis.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Domínios de \eng{clock} e metaestabilidade}
+	\begin{itemize}
+		\item Um sinal que muda perto da borda do \eng{clock} pode deixar o \eng{flip-flop} em estado \alert{metaestável};
+		\item Para um único bit, a solução é um sincronizador: dois ou três \eng{flip-flops} em série no domínio de destino;
+		\item Um barramento não pode ser sincronizado bit a bit: cada bit pode ser capturado em uma borda diferente, formando uma palavra que nunca existiu.
+	\end{itemize}
+	\begin{block}{Técnica do \eng{toggle}}
+		Os dados ficam parados no domínio de origem, e um único bit, que muda de nível a cada transferência, passa pelo sincronizador. Quando a mudança é detectada no destino, os dados já estão estáveis e podem ser copiados.
+	\end{block}
+\end{frame}
+
+\begin{frame}{Circuitos analógicos de saída}
+	\begin{itemize}
+		\item \textbf{DAC0800:} 8~bits, saídas complementares em corrente (rede R-2R), acomodação típica de 100~ns e \alert{sem registrador de entrada};
+		\item \textbf{Conversão I\(\to\)V:} amplificador de diferenças sobre \(I_{OUT}\) e \(\overline{I_{OUT}}\), que dobra a excursão e gera um sinal simétrico em torno de zero;
+		\item \textbf{Filtro Sallen-Key:} passa-baixas de segunda ordem e ganho unitário; com componentes iguais, \(Q = 0{,}5\), sem sobressinal.
+	\end{itemize}
+	\begin{block}{Equações de projeto}
+		\[
+			I_{REF} = \frac{V_{REF}}{R_{REF}}, \qquad
+			I_{OUT} = I_{REF}\,\frac{n}{256}, \qquad
+			f_0 = \frac{1}{2\pi\sqrt{R_1 R_2 C_1 C_2}}
+		\]
+	\end{block}
+\end{frame}
+
+%=================================================================
+\section{Metodologia}
+%=================================================================
+
+\begin{frame}{Visão geral do sistema}
+	\begin{figure}
+		\includegraphics[width=0.66\textwidth]{sistema}
+		\caption{Diagrama de blocos do sistema.}
+	\end{figure}
+	\vspace{-2mm}
+	\small
+	Computador (interface em Python e \cod{quartus\_stp}) \(\to\) USB-Blaster \(\to\) FPGA (controle e núcleo DDS a 10~MHz) \(\to\) placa analógica (DAC0800, conversão I\(\to\)V, filtro, ganho e \eng{buffer}).
+\end{frame}
+
+\begin{frame}{Especificações}
+	\begin{table}
+		\small
+		\begin{tabular}{l l}\toprule
+			Parâmetro & Valor\\\midrule
+			\eng{Clock} do DDS (\(f_{\text{clk}}\)) & 10~MHz, gerado por PLL a partir de 50~MHz\\
+			Acumulador de fase (\(N\)) & 32~bits\\
+			Resolução do acumulador (\(\Delta f\)) & 2,33~mHz\\
+			Passo de frequência comandável & 1~Hz\\
+			Endereço da tabela (\(P\)) & 10~bits (1024 amostras por período)\\
+			Amostra e DAC (\(D\)) & 8~bits, binário deslocado (zero em 128)\\
+			Faixa de frequência & 0 a 262\,143~Hz, inteiro em hertz\\
+			Formas de onda & seno, triangular, sinc e arbitrária\\
+			Configuração após o \eng{reset} & seno de 1~kHz\\
+			Controle & computador, via Virtual JTAG e USB-Blaster\\\bottomrule
+		\end{tabular}
+	\end{table}
+	\small
+	O \eng{clock} de 10~MHz respeita o tempo de acomodação do DAC0800 (100~ns).
+\end{frame}
+
+\begin{frame}{Ponto de partida: o código legado}
+	\begin{table}
+		\footnotesize
+		\begin{tabularx}{\textwidth}{l X X}\toprule
+			& Código legado & Projeto final\\\midrule
+			Taxa de amostras & 1~MHz, habilitação a cada 50 ciclos & 10~MHz, gerada por um PLL\\
+			Tabelas & seno, \(256 \times 8\)~bits & seno, triangular, sinc e arbitrária, \(1024 \times 8\)~bits\\
+			Frequência & cinco valores fixos, de 100~Hz a 300~kHz & qualquer inteiro de 0 a 262\,143~Hz\\
+			Palavra de sintonia & constantes calculadas à mão & multiplicação em ponto fixo no FPGA\\
+			Controle & chaves da placa & computador, pelo Virtual JTAG\\
+			Organização & três entidades & uma entidade por função\\
+			Verificação & inspeção visual no simulador & 16 \eng{testbenches} autoverificáveis\\
+			Recursos & 72 elementos lógicos & 378 elementos lógicos\\\bottomrule
+		\end{tabularx}
+	\end{table}
+	\small
+	Do código legado foram mantidos a pinagem do DAC (mesma placa e mesmo cabo) e o registrador de saída.
+\end{frame}
+
+\begin{frame}{Organização hierárquica}
+	\begin{columns}[c]
+		\begin{column}{0.6\textwidth}
+			\begin{figure}
+				\includegraphics[height=0.7\textheight]{hierarquia}
+				\caption{Hierarquia das entidades VHDL. Em cinza, os IPs da Intel.}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.37\textwidth}
+			\small
+			\begin{itemize}
+				\item Uma entidade por função, com portas bem definidas;
+				\item O topo, \cod{DDS}, não contém lógica: apenas liga o PLL, o sincronizador de \eng{reset}, o controle e o núcleo;
+				\item Constantes compartilhadas em um único pacote, \cod{dds\_pkg}, usado pelos blocos e pelos \eng{testbenches}.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Conversão de frequência sem divisor}
+	\begin{itemize}
+		\item Calcular \(M = f \cdot 2^{32}/f_{\text{clk}}\) exigiria uma divisão; como \(f_{\text{clk}}\) é fixo, ela vira uma multiplicação por uma constante em ponto fixo:
+	\end{itemize}
+	\begin{block}{Palavra de sintonia}
+		\[
+			K = \operatorname{round}\!\left(\frac{2^{56}}{f_{\text{clk}}}\right) = 7\,205\,759\,404, \qquad
+			M = \left\lfloor \frac{f \cdot K}{2^{24}} \right\rfloor
+		\]
+	\end{block}
+	\begin{itemize}
+		\item \(f\) (18~bits) \(\times\) \(K\) (33~bits) = 51~bits; o deslocamento de 24~bits é só a escolha dos fios;
+		\item Erro de \(M\) menor que 1~LSB em toda a faixa; ocupa quatro multiplicadores \(9 \times 9\).
+	\end{itemize}
+	\begin{center}
+		\includegraphics[width=0.46\textwidth]{rtl_frequency_translator}
+	\end{center}
+\end{frame}
+
+\begin{frame}{Tabelas de forma de onda}
+	\begin{columns}[c]
+		\begin{column}{0.5\textwidth}
+			\begin{figure}
+				\includegraphics[width=0.96\textwidth]{luts}
+				\caption{Conteúdo das quatro tabelas.}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.47\textwidth}
+			\small
+			\begin{itemize}
+				\item Quatro memórias de \(1024 \times 8\)~bits (\cod{altsyncram}, blocos M9K) e um multiplexador;
+				\item ROMs: seno, triangular e sinc, carregadas por arquivos MIF;
+				\item RAM de duas portas: forma arbitrária, regravável sem interromper a leitura;
+				\item Carga inicial: ECG sintético (ECGSYN) com dois batimentos; com \(f = 1\)~Hz, 120~batimentos por minuto;
+				\item Registrador de saída junto aos pinos: os 8~bits mudam na mesma borda.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Controle pelo computador}
+	\begin{table}
+		\footnotesize
+		\begin{tabular}{c l l}\toprule
+			IR & Instrução & Conteúdo do DR (18~bits)\\\midrule
+			\cod{00} & nenhuma (\eng{bypass}) & ---\\
+			\cod{01} & frequência & frequência em hertz\\
+			\cod{10} & forma de onda & \cod{sel} nos 2~bits menos significativos\\
+			\cod{11} & escrita na tabela arbitrária & endereço (bits 17 a 8) e dado (bits 7 a 0)\\\bottomrule
+		\end{tabular}
+	\end{table}
+	\small
+	\begin{itemize}
+		\item \cod{vjtag\_dr} (domínio do \cod{tck}): desloca o DR; no Update-DR guarda o comando e inverte \cod{cmd\_toggle};
+		\item \cod{cmd\_sync}: só o \cod{cmd\_toggle} passa por três \eng{flip-flops}; detectada a mudança, os 20~bits do comando são copiados;
+		\item \cod{control\_registers} (10~MHz): decodifica o comando e atualiza frequência, forma de onda ou a RAM.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Verificação por simulação}
+	\begin{itemize}
+		\item 16 \eng{testbenches} autoverificáveis em VHDL-2008, executados no GHDL; os IPs da Intel usam os modelos da biblioteca \cod{altera\_mf};
+		\item Cada um compara a saída, ciclo a ciclo, com um modelo de referência e só termina com ``OK'' se não houver nenhum erro;
+		\item O controle é verificado com um modelo de comportamento do Virtual JTAG, que gera as sequências Capture, Shift e Update-DR;
+		\item Um \eng{script} compila e executa todos; os sinais são gravados em VCD e desenhados em Python.
+	\end{itemize}
+	\begin{block}{Do bloco ao sistema}
+		Da conversão de frequência (todas as \(2^{18}\) entradas) até o \cod{tb\_system}, do comando do computador à amostra no DAC, e o \cod{tb\_DDS}, a entidade do topo com o PLL.
+	\end{block}
+\end{frame}
+
+\begin{frame}{Interface gráfica}
+	\begin{columns}[c]
+		\begin{column}{0.56\textwidth}
+			\begin{figure}
+				\includegraphics[width=0.96\textwidth]{interface}
+				\caption{Interface gráfica de controle do gerador.}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.41\textwidth}
+			\small
+			\begin{itemize}
+				\item Python 3.12 e Tkinter, apenas com a biblioteca padrão;
+				\item Mantém aberto um processo do \cod{quartus\_stp} e envia comandos Tcl;
+				\item Uma \eng{thread} separada envia os comandos: a janela não trava ao enviar os 1024 valores de uma tabela;
+				\item Tabela arbitrária de arquivo MIF, de texto ou de formas prontas;
+				\item Executável único (PyInstaller).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Placa analógica}
+	\begin{columns}[c]
+		\begin{column}{0.52\textwidth}
+			\small
+			\begin{itemize}
+				\item \(\pm15\)~V para os amplificadores e o DAC; +10~V para a referência;
+				\item DAC0800 com \(V_{REF} = 10\)~V e 5~k\(\Omega\): \(I_{REF} = 2\)~mA;
+				\item Subtrator com 1~k\(\Omega\): de \(-1{,}99\) a \(+1{,}99\)~V;
+				\item Sallen-Key com 48~\(\Omega\) e 3,3~nF: \(f_0 \approx 1\)~MHz, \(-3\)~dB em 647~kHz;
+				\item Ganho ajustável (potenciômetro de 10~k\(\Omega\)) e seguidor de tensão: as quatro seções de um TL074.
+			\end{itemize}
+			\footnotesize
+			\alert{O estágio classe AB foi retirado por distorção; a saída é tomada do seguidor.}
+		\end{column}
+		\begin{column}{0.45\textwidth}
+			\begin{figure}
+				\includegraphics[width=\textwidth]{filtro}
+				\caption{Resposta em frequência do filtro de reconstrução.}
+			\end{figure}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{PCB desenvolvida}
+	\begin{figure}
+		\includegraphics[height=0.62\textheight]{pcb_3d}\hspace{6mm}%
+		\includegraphics[height=0.62\textheight]{placa}
+		\caption{Placa analógica: vista tridimensional e placa montada, com o DAC0800 (IC1), o TL074 (U1) e o potenciômetro de ganho (VR1).}
+	\end{figure}
+\end{frame}
+
+%=================================================================
+\section{Resultados}
+%=================================================================
+
+\begin{frame}{Síntese e análise de tempo}
+	\begin{columns}[T]
+		\begin{column}{0.48\textwidth}
+			\begin{table}
+				\footnotesize
+				\begin{tabular}{l r r}\toprule
+					Recurso & Usado & Disponível\\\midrule
+					Elementos lógicos & 378 & 114\,480\\
+					Registradores & 264 & ---\\
+					Bits de memória & 32\,768 & 3\,981\,312\\
+					Multiplicadores \(9 \times 9\) & 4 & 532\\
+					PLLs & 1 & 4\\
+					Pinos & 14 & 529\\\bottomrule
+				\end{tabular}
+				\caption{Recursos do FPGA (Quartus Prime 18.1 Lite).}
+			\end{table}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{table}
+				\footnotesize
+				\begin{tabular}{l c c}\toprule
+					\eng{Clock} & \(f_{\max}\) & Folga de \eng{setup}\\\midrule
+					10~MHz (PLL) & 100,28~MHz & 90,0~ns\\
+					\cod{tck} (JTAG) & 29,49~MHz & 33,0~ns\\\bottomrule
+				\end{tabular}
+				\caption{Análise de tempo (modelo lento, 85~°C).}
+			\end{table}
+		\end{column}
+	\end{columns}
+	\begin{itemize}
+		\item Menos de 1\,\% dos elementos lógicos do FPGA;
+		\item Margem de tempo de dez vezes no \eng{clock} de 10~MHz; todas as folgas positivas;
+		\item Duas cadeias sincronizadoras, com tempo médio entre falhas estimado acima de \(10^{9}\) anos.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Verificação do núcleo digital}
+	\begin{columns}[c]
+		\begin{column}{0.5\textwidth}
+			\small
+			\begin{itemize}
+				\item Os 16 \eng{testbenches} terminaram \textbf{sem nenhum erro} (cerca de 2,5~min);
+				\item Conversão de frequência: as \(2^{18}\) entradas com erro menor que 1~LSB (pior caso: 0,99986~LSB, em 2\,752~Hz);
+				\item Núcleo: 14\,034 amostras comparadas com o modelo, sem diferença;
+				\item Troca de 100~kHz para 262\,143~Hz sem descontinuidade (b);
+				\item Dente de serra escrito na RAM com o seno na saída (f).
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.47\textwidth}
+			\begin{figure}
+				\includegraphics[height=0.7\textheight]{tb_dds_core_formas}
+				\caption{Saída do núcleo DDS no \eng{testbench}.}
+			\end{figure}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Verificação do sistema}
+	\begin{columns}[c]
+		\begin{column}{0.52\textwidth}
+			\begin{figure}
+				\includegraphics[height=0.68\textheight]{tb_system_visao_geral}
+				\caption{Saída do sistema durante a sequência de comandos.}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.45\textwidth}
+			\small
+			\begin{itemize}
+				\item Após o \eng{reset}, sem comando: seno de 1~kHz;
+				\item O \eng{testbench} faz o papel do computador: 100~kHz, sinc, envio de uma tabela (1024 escritas) e forma arbitrária em 50~kHz;
+				\item Cada amostra conferida com a tabela, e a frequência com a pedida;
+				\item \cod{cmd\_sync}: 300 comandos aleatórios de 6~MHz para 10~MHz, entregues uma vez e em ordem.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Simulação da placa analógica no LTspice}
+	\begin{columns}[c]
+		\begin{column}{0.52\textwidth}
+			\begin{figure}
+				\includegraphics[height=0.66\textheight]{spice_tempo}
+				\caption{Seno de 1~kHz: (a) saídas do conversor I\(\to\)V e do circuito; (b) uma subida, antes e depois do filtro.}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.45\textwidth}
+			\begin{table}
+				\scriptsize
+				\begin{tabular}{l c c}\toprule
+					Grandeza & Simulado & Calculado\\\midrule
+					\(I_{FS}\) do DAC & 1,99~mA & 1,992~mA\\
+					Ganho do inversor & \(-1{,}19999\) & \(-1{,}2\)\\
+					Excursão da saída (V\textsubscript{pp}) & 4,760~V & 4,763~V\\
+					Frequência & 1,000~kHz & 999,998~Hz\\
+					Atraso do filtro & 321~ns & 317~ns\\\bottomrule
+				\end{tabular}
+			\end{table}
+			\small
+			\begin{itemize}
+				\item Estímulos gerados a partir da simulação do VHDL;
+				\item Macromodelo comportamental do DAC0800 escrito pelo autor.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Simulação da placa analógica --- espectro}
+	\begin{columns}[c]
+		\begin{column}{0.56\textwidth}
+			\begin{figure}
+				\includegraphics[width=\textwidth]{spice_fft}
+				\caption{Espectro do seno de 1~kHz, antes e depois do filtro.}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.41\textwidth}
+			\small
+			\begin{itemize}
+				\item \textbf{Harmônicas:} THD de \(-70{,}9\)~dBc, vinda da quantização em 8~bits;
+				\item \textbf{Imagens da tabela} (1,023 e 1,025~MHz): \(-60{,}5\)~dBc antes e \(-67{,}0\)~dBc depois do filtro, de acordo com \(6{,}02\,P\);
+				\item \textbf{Imagens do \eng{clock}} (\(f_{\text{clk}} \pm f_{\text{out}}\)): de \(-96\) para \(-119\)~dBc.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Ensaios em bancada}
+	\begin{columns}[c]
+		\begin{column}{0.5\textwidth}
+			\begin{figure}
+				\includegraphics[height=0.66\textheight]{bancada}
+				\caption{Montagem de bancada.}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.47\textwidth}
+			\small
+			\begin{itemize}
+				\item Frequência e forma de onda escolhidas pela interface gráfica;
+				\item Osciloscópio Tektronix TBS1102B (100~MHz, 2~GS/s, 8~bits): tela e 2500 pontos por captura;
+				\item Ajuste por mínimos quadrados: fundamental e harmônicas até a 15.ª (amplitude, THD e SINAD);
+				\item Dois pontos medidos: a \textbf{saída} (seguidor, cerca de 0,67~V\textsubscript{pp}) e o \textbf{subtrator}.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Diagnóstico do barramento do DAC}
+	\begin{itemize}
+		\item Nos primeiros ensaios, o seno tinha um serrilhado que crescia com a frequência; também aparecia com o código legado, o que apontava para o \eng{hardware};
+		\item Tabelas de teste, carregadas na memória arbitrária, alternam \textbf{um bit de cada vez} em torno do código 128: cada pulso deve ter o dobro da altura do anterior;
+		\item O pulso do \alert{bit~2} não apareceu: circuito aberto no cabo, junto ao pino 5 do conector de expansão (GPIO[4]);
+		\item Após a correção, a diferença entre os códigos com o bit~2 em 1 e em 0 ficou abaixo de 0,1~LSB, contra os 4~LSB do defeito.
+	\end{itemize}
+	\begin{block}{No projeto}
+		A tabela arbitrária, feita para gerar sinais, serviu também como ferramenta de teste do próprio \eng{hardware}.
+	\end{block}
+\end{frame}
+
+\begin{frame}{Frequência e distorção do seno}
+	\begin{table}
+		\scriptsize
+		\begin{tabular}{l r r r r r r}\toprule
+			Ponto & Pedida & Gerada (Hz) & Medida (Hz) & \(V_{pp}\) (mV) & SINAD (dB) & THD (dBc)\\\midrule
+			Saída & 10~Hz & 9,99775 & --- & 549 & 35,6 & \(-50{,}4\)\\
+			Saída & 100~Hz & 99,99843 & 99,9994 & 673 & 37,2 & \(-48{,}9\)\\
+			Saída & 1~kHz & 999,99830 & 1\,000,01 & 677 & 34,1 & \(-43{,}0\)\\
+			Saída & 10~kHz & 9\,999,9993 & 10\,000,1 & 667 & 15,6 & \(-17{,}3\)\\
+			Subtrator & 10~kHz & 9\,999,9993 & 10\,000,1 & 2\,118 & 32,3 & \(-46{,}8\)\\
+			Subtrator & 20~kHz & 19\,999,9986 & 20\,000,2 & 2\,105 & 31,7 & \(-42{,}8\)\\
+			Subtrator & 30~kHz & 29\,999,9979 & 30\,000,3 & 2\,100 & 17,0 & \(-17{,}2\)\\\bottomrule
+		\end{tabular}
+		\caption{Medidas de seno em bancada.}
+	\end{table}
+	\small
+	\begin{itemize}
+		\item Frequência medida de 0,7 a 12~ppm acima da gerada: diferença entre as bases de tempo da placa e do osciloscópio;
+		\item Até 1~kHz, SINAD de 34 a 37~dB e THD de \(-43\) a \(-50\)~dBc, limitadas pelo osciloscópio de 8~bits.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Senos medidos na saída}
+	\begin{columns}[c]
+		\begin{column}{0.52\textwidth}
+			\begin{figure}
+				\includegraphics[height=0.66\textheight]{bancada_senos}
+				\caption{Senos medidos, com o seno ajustado a cada captura.}
+			\end{figure}
+		\end{column}
+		\begin{column}{0.45\textwidth}
+			\small
+			\begin{itemize}
+				\item Até 1~kHz, a medida se sobrepõe ao seno ajustado;
+				\item Amplitude constante de 100~Hz a 10~kHz;
+				\item Em 10~Hz, a amplitude menor vem do acoplamento AC do osciloscópio, e não do gerador;
+				\item Em 10~Hz, o ajuste deu 9,99779~Hz, contra 9,99775~Hz previstos: o truncamento de \(M\) fica visível.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+\begin{frame}{Demais formas de onda}
+	\begin{figure}
+		\includegraphics[width=0.72\textwidth]{bancada_formas}
+		\caption{Onda triangular, função sinc e forma arbitrária (ECG), medidas na saída em 100~Hz.}
+	\end{figure}
+	\vspace{-2mm}
+	\small
+	\begin{itemize}
+		\item Triangular e sinc medidas a menos de 10~ppm da frequência gerada;
+		\item A tabela do ECG tem dois batimentos por período: o contador mediu 199,998~Hz.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Espectro medido}
+	\begin{figure}
+		\includegraphics[width=0.64\textwidth]{bancada_fft}
+		\caption{FFT do osciloscópio: (a) 100~Hz até 2,5~kHz; (b) 100~Hz até 50~MHz; (c) 10~kHz amostrado a 2,5~kS/s.}
+	\end{figure}
+	\vspace{-2mm}
+	\footnotesize
+	\begin{itemize}
+		\item Até 50~MHz, nenhuma componente passou de \(-45{,}6\)~dBc: as imagens em \(f_{\text{clk}} \pm f_{\text{out}}\) ficam abaixo do piso do instrumento;
+		\item Em (c), a fundamental aparece dobrada em 101~Hz: \eng{aliasing} causado pela amostragem do próprio osciloscópio.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Distorção no cruzamento por zero}
+	\begin{figure}
+		\includegraphics[width=0.64\textwidth]{bancada_cruzamento}
+		\caption{Um período do seno, normalizado: (a) saída em 10~kHz; (b) subtrator em 10~kHz; (c) subtrator em 30~kHz.}
+	\end{figure}
+	\vspace{-2mm}
+	\footnotesize
+	\begin{itemize}
+		\item Em 10~kHz, a saída se afasta do seno perto do código 128 (até 92~LSB), e a THD vai a \(-17{,}3\)~dBc;
+		\item No subtrator, o mesmo seno tem desvio médio abaixo de 1~LSB: a distorção surge no filtro, no ganho ou no seguidor, mas \alert{o estágio não foi identificado}.
+	\end{itemize}
+\end{frame}
+
+%=================================================================
+\section{Conclusão}
+%=================================================================
+
+\begin{frame}{Conclusão}
+	\begin{itemize}
+		\item Gerador DDS completo: seno, triangular, sinc e forma arbitrária, de 0 a 262\,143~Hz em passos de 1~Hz, controlado pelo cabo de gravação da placa;
+		\item Projeto em blocos encapsulados: 16 \eng{testbenches} sem erros, da conversão de frequência à entidade do topo;
+		\item Menos de 1\,\% do FPGA e margem de tempo de dez vezes; o desempenho espectral é limitado pelos 8~bits do DAC;
+		\item SPICE: THD de \(-70{,}9\)~dBc e maior espúrio, a imagem da tabela, em \(-67\)~dBc;
+		\item Bancada: frequência a até 12~ppm da calculada e THD de \(-43\) a \(-50\)~dBc até 1~kHz, limitada pelo osciloscópio.
+	\end{itemize}
+	\begin{block}{Pendências da bancada}
+		Distorção nos cruzamentos por zero em 10~kHz e amplitude do subtrator em cerca de metade da prevista, ambas de causa não identificada.
+	\end{block}
+\end{frame}
+
+\begin{frame}{Trabalhos futuros}
+	\begin{itemize}
+		\item Identificar o estágio que causa a distorção em 10~kHz e a causa da distorção do subtrator em 30~kHz;
+		\item Medir os componentes montados e a referência do DAC, e estender as medidas até a frequência máxima;
+		\item Medir o espectro com um instrumento de maior resolução que o osciloscópio de 8~bits;
+		\item Projetar um estágio de saída de baixa distorção, no lugar do classe AB retirado;
+		\item Trocar o DAC0800 por um conversor mais rápido e de maior resolução, elevando o \eng{clock};
+		\item Filtro de reconstrução de ordem mais alta;
+		\item Explorar a simetria do seno para reduzir a tabela;
+		\item Modulações (AM, FM e varredura) e um segundo canal com defasagem controlada.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Referências}
+	\scriptsize
+	\begin{itemize}
+		\setlength{\itemsep}{1pt}
+		\item TIERNEY, J.; RADER, C. M.; GOLD, B. A digital frequency synthesizer. \textbf{IEEE Transactions on Audio and Electroacoustics}, v.~19, n.~1, p.~48--57, mar. 1971.
+		\item ANALOG DEVICES. \textbf{A Technical Tutorial on Digital Signal Synthesis}. Norwood, 1999.
+		\item KESTER, W. (ed.). \textbf{Data Conversion Handbook}. Burlington: Newnes, 2005.
+		\item VANKKA, J.; HALONEN, K. A. I. \textbf{Direct Digital Synthesizers: Theory, Design and Applications}. Boston: Kluwer Academic Publishers, 2001.
+		\item GOLDBERG, B.-G. \textbf{Digital Frequency Synthesis Demystified}. Eagle Rock: LLH Technology Publishing, 1999.
+		\item PEDRONI, V. A. \textbf{Circuit Design and Simulation with VHDL}. 2. ed. Cambridge: MIT Press, 2010.
+		\item GINOSAR, R. Metastability and synchronizers: a tutorial. \textbf{IEEE Design \& Test of Computers}, v.~28, n.~5, p.~23--35, 2011.
+		\item INTEL CORPORATION. \textbf{Virtual JTAG Intel FPGA IP Core User Guide}. San Jose, 2018.
+		\item TEXAS INSTRUMENTS. \textbf{DAC0800/DAC0802 8-Bit Digital-to-Analog Converters}. Dallas, 2013.
+		\item McSHARRY, P. E. \textit{et al.} A dynamical model for generating synthetic electrocardiogram signals. \textbf{IEEE Transactions on Biomedical Engineering}, v.~50, n.~3, p.~289--294, 2003.
+		\item SEIFERT, N. \textbf{dds\_waveform\_generator}: gerador de formas de onda DDS em FPGA. 2026. Disponível em: \url{https://github.com/nseiC/dds_waveform_generator}.
+	\end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------------
+\begin{frame}[plain]
+	\begin{center}
+		{\Huge\bfseries Obrigado!}\\[3mm]
+		{\Large Perguntas?}\\[12mm]
+		\normalsize
+		Nicholas Seifert --- UTFPR Campo Mourão\\
+		\textit{Gerador de formas de onda por síntese digital direta em FPGA}
+	\end{center}
+\end{frame}
+
+\end{document}

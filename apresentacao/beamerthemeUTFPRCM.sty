@@ -1,0 +1,65 @@
+%-----------------------------------------------------------------
+% Tema Beamer da apresentação do TCC (UTFPR Campo Mourão, DAELN-CM)
+%
+% Reproduz o modelo da apresentação da proposta: tema Madrid com
+% cinza-escuro e amarelo, sem os símbolos de navegação.
+%
+% Uso, no preâmbulo:  \usetheme{UTFPRCM}
+%-----------------------------------------------------------------
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemeUTFPRCM}[2026/11/26 Tema da apresentacao do TCC]
+
+\mode<presentation>
+
+% Base: Madrid (cabeçalho em faixa, caixas arredondadas com sombra e
+% rodapé em três partes: autor e instituição, título, data e página)
+\usetheme{Madrid}
+
+%-----------------------------------------------------------------
+% CORES
+%-----------------------------------------------------------------
+\definecolor{utfprcinza}{RGB}{40,40,42}
+\definecolor{utfpramarelo}{RGB}{255,204,0}
+
+% Marcadores de lista, números do sumário e nomes das legendas
+\setbeamercolor{structure}{fg=utfprcinza}
+
+% Paletas usadas pelo Madrid
+\setbeamercolor{palette primary}{bg=utfprcinza,fg=white}
+\setbeamercolor{palette secondary}{bg=utfpramarelo,fg=utfprcinza}
+\setbeamercolor{palette tertiary}{bg=utfprcinza,fg=white}
+\setbeamercolor{palette quaternary}{bg=utfprcinza,fg=utfpramarelo}
+
+% Faixa do título de cada slide e caixa do título na capa
+\setbeamercolor{frametitle}{bg=utfprcinza,fg=white}
+\setbeamercolor{title}{bg=utfprcinza,fg=white}
+\setbeamercolor{subtitle}{fg=white}
+
+% Rodapé: autor em amarelo sobre cinza, título em cinza sobre amarelo,
+% data e número do slide em branco sobre cinza
+\setbeamercolor{author in head/foot}{bg=utfprcinza,fg=utfpramarelo}
+\setbeamercolor{title in head/foot}{bg=utfpramarelo,fg=utfprcinza}
+\setbeamercolor{date in head/foot}{bg=utfprcinza,fg=white}
+
+% Blocos: título amarelo e corpo cinza-claro
+\setbeamercolor{block title}{bg=utfpramarelo,fg=utfprcinza}
+\setbeamercolor{block body}{bg=black!5,fg=black}
+\setbeamercolor{block title example}{bg=utfpramarelo,fg=utfprcinza}
+\setbeamercolor{block body example}{bg=black!5,fg=black}
+\setbeamercolor{block title alerted}{bg=utfprcinza,fg=utfpramarelo}
+\setbeamercolor{block body alerted}{bg=black!5,fg=black}
+
+% Bolinhas das listas e do sumário
+\setbeamercolor{item projected}{bg=utfprcinza,fg=white}
+
+%-----------------------------------------------------------------
+% MODELOS
+%-----------------------------------------------------------------
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{items}[ball]
+\setbeamertemplate{sections/subsections in toc}[ball]
+\setbeamertemplate{blocks}[rounded][shadow=true]
+\setbeamertemplate{caption}[numbered]
+\setbeamerfont{caption}{size=\scriptsize}
+
+\mode<all>
