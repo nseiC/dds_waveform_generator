@@ -262,13 +262,25 @@
 \end{frame}
 
 \begin{frame}{Domínios de \eng{clock} e metaestabilidade}
-	\begin{itemize}
-		\item Um sinal que muda perto da borda do \eng{clock} pode deixar o \eng{flip-flop} em estado \alert{metaestável};
-		\item Para um único bit, a solução é um sincronizador: dois ou três \eng{flip-flops} em série no domínio de destino;
-		\item Um barramento não pode ser sincronizado bit a bit: cada bit pode ser capturado em uma borda diferente, formando uma palavra que nunca existiu.
-	\end{itemize}
+	\begin{columns}[c]
+		\begin{column}{0.44\textwidth}
+			\footnotesize
+			\begin{itemize}
+				\item Um sinal que muda perto da borda do \eng{clock} pode deixar o \eng{flip-flop} em estado \alert{metaestável};
+				\item Para um único bit, a solução é um sincronizador: dois ou três \eng{flip-flops} em série no domínio de destino;
+				\item Um barramento não pode ser sincronizado bit a bit: cada bit pode ser capturado em uma borda diferente, formando uma palavra que nunca existiu.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.54\textwidth}
+			\begin{figure}
+				\includegraphics[width=\textwidth]{tb_cmd_sync}
+				\caption{Passagem de um comando do domínio do \cod{tck} para o de 10~MHz (\eng{testbench}).}
+			\end{figure}
+		\end{column}
+	\end{columns}
+	\vspace{-2mm}
 	\begin{block}{Técnica do \eng{toggle}}
-		Os dados ficam parados no domínio de origem, e um único bit, que muda de nível a cada transferência, passa pelo sincronizador. Quando a mudança é detectada no destino, os dados já estão estáveis e podem ser copiados.
+		{\footnotesize Os dados ficam parados no domínio de origem, e um único bit, que muda de nível a cada transferência, passa pelo sincronizador. Quando a mudança é detectada no destino, os dados já estão estáveis e podem ser copiados.\par}
 	\end{block}
 \end{frame}
 
