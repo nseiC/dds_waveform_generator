@@ -484,14 +484,26 @@
 \end{frame}
 
 \begin{frame}{Verificação por simulação}
-	\begin{itemize}
-		\item 16 \eng{testbenches} autoverificáveis em VHDL-2008, executados no GHDL; os IPs da Intel usam os modelos da biblioteca \cod{altera\_mf};
-		\item Cada um compara a saída, ciclo a ciclo, com um modelo de referência e só termina com ``OK'' se não houver nenhum erro;
-		\item O controle é verificado com um modelo de comportamento do Virtual JTAG, que gera as sequências Capture, Shift e Update-DR;
-		\item Um \eng{script} compila e executa todos; os sinais são gravados em VCD e desenhados em Python.
-	\end{itemize}
+	\begin{columns}[c]
+		\begin{column}{0.5\textwidth}
+			\footnotesize
+			\begin{itemize}
+				\item 16 \eng{testbenches} autoverificáveis em VHDL-2008, executados no GHDL; os IPs da Intel usam os modelos da biblioteca \cod{altera\_mf};
+				\item Cada um compara a saída, ciclo a ciclo, com um modelo de referência e só termina com ``OK'' se não houver nenhum erro;
+				\item O controle é verificado com um modelo de comportamento do Virtual JTAG (Capture, Shift e Update-DR);
+				\item Um \eng{script} compila e executa todos; os sinais são gravados em VCD e desenhados em Python.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{figure}
+				\includegraphics[width=\textwidth]{tb_DDS_saida}
+				\caption{Código nos pinos do DAC na simulação da entidade do topo (\cod{tb\_DDS}): seno de 1~kHz e retorno a 128 no \eng{reset}.}
+			\end{figure}
+		\end{column}
+	\end{columns}
 	\begin{block}{Do bloco ao sistema}
-		Da conversão de frequência (todas as \(2^{18}\) entradas) até o \cod{tb\_system}, do comando do computador à amostra no DAC, e o \cod{tb\_DDS}, a entidade do topo com o PLL.
+		\footnotesize
+		Da conversão de frequência (todas as \(2^{18}\) entradas) até o \cod{tb\_system}, do comando do computador à amostra no DAC, e o \cod{tb\_DDS}, a entidade do topo com o PLL. Todos os \eng{testbenches} estão disponíveis no repositório do trabalho: \url{https://github.com/nseiC/dds_waveform_generator} (pasta \cod{fpga/testbenches/}).
 	\end{block}
 \end{frame}
 
