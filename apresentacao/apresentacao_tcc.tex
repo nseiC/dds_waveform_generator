@@ -456,22 +456,31 @@
 \end{frame}
 
 \begin{frame}{Controle pelo computador}
-	\begin{table}
-		\footnotesize
-		\begin{tabular}{c l l}\toprule
-			IR & Instrução & Conteúdo do DR (18~bits)\\\midrule
-			\cod{00} & nenhuma (\eng{bypass}) & ---\\
-			\cod{01} & frequência & frequência em hertz\\
-			\cod{10} & forma de onda & \cod{sel} nos 2~bits menos significativos\\
-			\cod{11} & escrita na tabela arbitrária & endereço (bits 17 a 8) e dado (bits 7 a 0)\\\bottomrule
-		\end{tabular}
-	\end{table}
-	\small
-	\begin{itemize}
-		\item \cod{vjtag\_dr} (domínio do \cod{tck}): desloca o DR; no Update-DR guarda o comando e inverte \cod{cmd\_toggle};
-		\item \cod{cmd\_sync}: só o \cod{cmd\_toggle} passa por três \eng{flip-flops}; detectada a mudança, os 20~bits do comando são copiados;
-		\item \cod{control\_registers} (10~MHz): decodifica o comando e atualiza frequência, forma de onda ou a RAM.
-	\end{itemize}
+	\begin{figure}
+		\includegraphics[width=0.7\textwidth]{rtl_jtag_control}
+		\caption{Visão RTL do controle pelo computador (\cod{jtag\_control}).}
+	\end{figure}
+	\vspace{-3mm}
+	\begin{columns}[T]
+		\begin{column}{0.5\textwidth}
+			\scriptsize
+			\begin{tabular}{c l l}\toprule
+				IR & Instrução & Conteúdo do DR (18~bits)\\\midrule
+				\cod{00} & nenhuma (\eng{bypass}) & ---\\
+				\cod{01} & frequência & frequência em hertz\\
+				\cod{10} & forma de onda & \cod{sel} (2~bits)\\
+				\cod{11} & escrita na tabela & endereço (17--8) e dado (7--0)\\\bottomrule
+			\end{tabular}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\footnotesize
+			\begin{itemize}
+				\item \cod{vjtag\_dr} (\cod{tck}): recebe o comando bit a bit e o guarda no Update-DR;
+				\item \cod{cmd\_sync}: passa o comando para o domínio de 10~MHz;
+				\item \cod{control\_registers} (10~MHz): atualiza frequência, forma de onda ou a RAM.
+			\end{itemize}
+		\end{column}
+	\end{columns}
 \end{frame}
 
 \begin{frame}{Verificação por simulação}
