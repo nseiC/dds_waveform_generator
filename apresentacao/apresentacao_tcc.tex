@@ -262,11 +262,12 @@
 \end{frame}
 
 \begin{frame}{Domínios de \eng{clock} e metaestabilidade}
-	\begin{figure}
-		\includegraphics[width=0.64\textwidth]{rtl_cmd_sync}
-		\caption{Visão RTL do \cod{cmd\_sync}: sincronizador de três \eng{flip-flops} (\cod{sync}) e detecção de mudança.}
-	\end{figure}
-	\vspace{-4mm}
+	\small
+	O \cod{cmd\_sync} (visão RTL abaixo) existe para \textbf{sincronizar os comandos que chegam pelo JTAG} (\eng{clock} \cod{tck}) \textbf{com o \eng{clock} de 10~MHz do DDS}, que não têm relação de fase entre si.
+	\begin{center}
+		\includegraphics[width=0.56\textwidth]{rtl_cmd_sync}
+	\end{center}
+	\vspace{-6mm}
 	\begin{columns}[T]
 		\begin{column}{0.58\textwidth}
 			\footnotesize
