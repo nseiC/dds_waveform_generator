@@ -369,25 +369,6 @@
 	O \eng{clock} de 10~MHz respeita o tempo de acomodação do DAC0800 (100~ns).
 \end{frame}
 
-\begin{frame}{Ponto de partida: o código legado}
-	\begin{table}
-		\footnotesize
-		\begin{tabularx}{\textwidth}{l X X}\toprule
-			& Código legado & Projeto final\\\midrule
-			Taxa de amostras & 1~MHz, habilitação a cada 50 ciclos & 10~MHz, gerada por um PLL\\
-			Tabelas & seno, \(256 \times 8\)~bits & seno, triangular, sinc e arbitrária, \(1024 \times 8\)~bits\\
-			Frequência & cinco valores fixos, de 100~Hz a 300~kHz & qualquer inteiro de 0 a 262\,143~Hz\\
-			Palavra de sintonia & constantes calculadas à mão & multiplicação em ponto fixo no FPGA\\
-			Controle & chaves da placa & computador, pelo Virtual JTAG\\
-			Organização & três entidades & uma entidade por função\\
-			Verificação & inspeção visual no simulador & 16 \eng{testbenches} autoverificáveis\\
-			Recursos & 72 elementos lógicos & 378 elementos lógicos\\\bottomrule
-		\end{tabularx}
-	\end{table}
-	\small
-	Do código legado foram mantidos a pinagem do DAC (mesma placa e mesmo cabo) e o registrador de saída.
-\end{frame}
-
 \begin{frame}{Organização hierárquica}
 	\begin{columns}[c]
 		\begin{column}{0.6\textwidth}
