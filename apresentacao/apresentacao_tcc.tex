@@ -421,19 +421,33 @@
 \end{frame}
 
 \begin{frame}{Tabelas de forma de onda}
-	\begin{columns}[c]
-		\begin{column}{0.5\textwidth}
+	\begin{columns}[b]
+		\begin{column}{0.55\textwidth}
 			\begin{figure}
-				\includegraphics[width=0.96\textwidth]{luts}
+				\includegraphics[height=0.4\textheight]{luts}
 				\caption{Conteúdo das quatro tabelas.}
 			\end{figure}
 		\end{column}
-		\begin{column}{0.47\textwidth}
-			\small
+		\begin{column}{0.43\textwidth}
+			\begin{figure}
+				\includegraphics[height=0.4\textheight]{rtl_LUT}
+				\caption{Visão RTL do banco de memórias (\cod{LUT}).}
+			\end{figure}
+		\end{column}
+	\end{columns}
+	\vspace{-3mm}
+	\begin{columns}[T]
+		\begin{column}{0.49\textwidth}
+			\footnotesize
 			\begin{itemize}
 				\item Quatro memórias de \(1024 \times 8\)~bits (\cod{altsyncram}, blocos M9K) e um multiplexador;
 				\item ROMs: seno, triangular e sinc, carregadas por arquivos MIF;
 				\item RAM de duas portas: forma arbitrária, regravável sem interromper a leitura;
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.49\textwidth}
+			\footnotesize
+			\begin{itemize}
 				\item Carga inicial: ECG sintético (ECGSYN) com dois batimentos; com \(f = 1\)~Hz, 120~batimentos por minuto;
 				\item Registrador de saída junto aos pinos: os 8~bits mudam na mesma borda.
 			\end{itemize}
