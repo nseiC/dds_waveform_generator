@@ -286,7 +286,7 @@
 
 \begin{frame}{Circuitos analógicos de saída}
 	\begin{itemize}
-		\item \textbf{DAC0800:} 8~bits, saídas complementares em corrente (rede R-2R), acomodação típica de 100~ns e \alert{sem registrador de entrada};
+		\item \textbf{DAC0800:} 8~bits, saídas complementares em corrente (rede R-2R), acomodação típica de 100~ns e sem registrador de entrada;
 		\item \textbf{Conversão I\(\to\)V:} amplificador de diferenças sobre \(I_{OUT}\) e \(\overline{I_{OUT}}\), que dobra a excursão e gera um sinal simétrico em torno de zero;
 		\item \textbf{Filtro Sallen-Key:} passa-baixas de segunda ordem e ganho unitário; com componentes iguais, \(Q = 0{,}5\), sem sobressinal.
 	\end{itemize}
@@ -476,7 +476,7 @@
 				\item Ganho ajustável (potenciômetro de 10~k\(\Omega\)) e seguidor de tensão: as quatro seções de um TL074.
 			\end{itemize}
 			\footnotesize
-			\alert{O estágio classe AB foi retirado por distorção; a saída é tomada do seguidor.}
+			O estágio classe AB foi retirado por distorção; a saída é tomada do seguidor.
 		\end{column}
 		\begin{column}{0.45\textwidth}
 			\begin{figure}
@@ -648,7 +648,7 @@
 	\begin{itemize}
 		\item Nos primeiros ensaios, o seno tinha um serrilhado que crescia com a frequência; também aparecia com o código legado, o que apontava para o \eng{hardware};
 		\item Tabelas de teste, carregadas na memória arbitrária, alternam \textbf{um bit de cada vez} em torno do código 128: cada pulso deve ter o dobro da altura do anterior;
-		\item O pulso do \alert{bit~2} não apareceu: circuito aberto no cabo, junto ao pino 5 do conector de expansão (GPIO[4]);
+		\item O pulso do bit~2 não apareceu: circuito aberto no cabo, junto ao pino 5 do conector de expansão (GPIO[4]);
 		\item Após a correção, a diferença entre os códigos com o bit~2 em 1 e em 0 ficou abaixo de 0,1~LSB, contra os 4~LSB do defeito.
 	\end{itemize}
 	\begin{block}{No projeto}
@@ -733,7 +733,7 @@
 	\footnotesize
 	\begin{itemize}
 		\item Em 10~kHz, a saída se afasta do seno perto do código 128 (até 92~LSB), e a THD vai a \(-17{,}3\)~dBc;
-		\item No subtrator, o mesmo seno tem desvio médio abaixo de 1~LSB: a distorção surge no filtro, no ganho ou no seguidor, mas \alert{o estágio não foi identificado}.
+		\item No subtrator, o mesmo seno tem desvio médio abaixo de 1~LSB: a distorção surge no filtro, no ganho ou no seguidor, mas o estágio não foi identificado.
 	\end{itemize}
 \end{frame}
 
