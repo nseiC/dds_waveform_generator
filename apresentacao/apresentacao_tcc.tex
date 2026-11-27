@@ -285,6 +285,29 @@
 	\end{columns}
 \end{frame}
 
+\begin{frame}{Panorama geral do projeto em VHDL}
+	\begin{figure}
+		\includegraphics[width=0.8\textwidth]{rtl_DDS}
+		\caption{Visão RTL da entidade do topo (\cod{DDS}).}
+	\end{figure}
+	\vspace{-2mm}
+	\footnotesize
+	\begin{columns}[T]
+		\begin{column}{0.48\textwidth}
+			\begin{itemize}
+				\item \cod{PLL}: gera os 10~MHz a partir dos 50~MHz da placa;
+				\item \cod{reset\_sync}: libera o \eng{reset} em sincronia com o \eng{clock};
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{itemize}
+				\item \cod{jtag\_interface}: recebe os comandos do computador e guarda frequência, forma de onda e tabela;
+				\item \cod{dds\_core}: acumulador de fase, tabelas e registrador de saída \(\to\) DAC (8~bits).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
 \begin{frame}{Circuitos analógicos de saída}
 	\begin{itemize}
 		\item \textbf{DAC0800:} 8~bits, saídas complementares em corrente (rede R-2R), acomodação típica de 100~ns e sem registrador de entrada;
