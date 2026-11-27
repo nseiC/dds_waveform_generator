@@ -212,7 +212,7 @@
 	\end{columns}
 \end{frame}
 
-\begin{frame}{FPGA e Virtual JTAG}
+\begin{frame}{FPGA, VHDL e Virtual JTAG}
 	\begin{center}
 		\begin{tikzpicture}[font=\scriptsize, >=stealth, node distance=3.5mm, scale=0.93, transform shape,
 				blk/.style={draw=utfprcinza, fill=utfpramarelo, rounded corners=2pt, minimum height=9mm, minimum width=15mm, align=center},
@@ -234,9 +234,31 @@
 			\node[grp, fit=(vjtag)(ctrl)(dds), label={[font=\scriptsize\bfseries]above:FPGA (Cyclone IV E)}] {};
 		\end{tikzpicture}
 	\end{center}
-	\vspace{4mm}
-	Os dados são enviados pelo usuário a partir de uma interface gráfica e chegam ao FPGA pelo \textbf{Virtual JTAG}, pelo mesmo cabo usado para gravar a placa.
-
+	{\small Os dados são enviados pelo usuário a partir de uma interface gráfica e chegam ao FPGA pelo \textbf{Virtual JTAG}, pelo mesmo cabo usado para gravar a placa.\par}
+	\vspace{2mm}
+	\begin{columns}[T]
+		\begin{column}{0.48\textwidth}
+			\begin{block}{Cyclone IV E (DE2-115)}
+				\footnotesize
+				\begin{itemize}
+					\item EP4CE115F29C7: 114\,480 elementos lógicos;
+					\item 432 blocos M9K (3,98~Mbit), 266 multiplicadores \(18 \times 18\) e 4 PLLs;
+					\item Oscilador de 50~MHz e USB-Blaster integrado.
+				\end{itemize}
+			\end{block}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{block}{Virtual JTAG}
+				\footnotesize
+				\begin{itemize}
+					\item A porta JTAG de gravação é compartilhada com a lógica do usuário;
+					\item TAP virtual: \cod{tck}, \cod{tdi}, \cod{tdo}, \cod{ir\_in} e os estados Capture, Shift e Update-DR.
+				\end{itemize}
+			\end{block}
+		\end{column}
+	\end{columns}
+	\vspace{1mm}
+	{\footnotesize VHDL: o mesmo código é \textbf{sintetizado} (Quartus Prime) e \textbf{simulado} (GHDL), em \eng{testbenches} autoverificáveis.\par}
 \end{frame}
 
 \begin{frame}{Domínios de \eng{clock} e metaestabilidade}
