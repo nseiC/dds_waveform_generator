@@ -309,18 +309,30 @@
 \end{frame}
 
 \begin{frame}{Circuitos analógicos de saída}
-	\begin{itemize}
-		\item \textbf{DAC0800:} 8~bits, saídas complementares em corrente (rede R-2R), acomodação típica de 100~ns e sem registrador de entrada;
-		\item \textbf{Conversão I\(\to\)V:} amplificador de diferenças sobre \(I_{OUT}\) e \(\overline{I_{OUT}}\), que dobra a excursão e gera um sinal simétrico em torno de zero;
-		\item \textbf{Filtro Sallen-Key:} passa-baixas de segunda ordem e ganho unitário; com componentes iguais, \(Q = 0{,}5\), sem sobressinal.
-	\end{itemize}
-	\begin{block}{Equações de projeto}
-		\[
-			I_{REF} = \frac{V_{REF}}{R_{REF}}, \qquad
-			I_{OUT} = I_{REF}\,\frac{n}{256}, \qquad
-			f_0 = \frac{1}{2\pi\sqrt{R_1 R_2 C_1 C_2}}
-		\]
-	\end{block}
+	\begin{figure}
+		\includegraphics[width=0.74\textwidth]{ltspice_esquematico}
+		\caption{Esquemático no LTspice: DAC0800 (U1), I\(\to\)V (U2), ganho (U3), filtro (U4) e \eng{buffer} (U5).}
+	\end{figure}
+	\vspace{-4mm}
+	\begin{columns}[T]
+		\begin{column}{0.56\textwidth}
+			\footnotesize
+			\begin{itemize}
+				\item \textbf{DAC0800:} 8~bits, saídas complementares em corrente (rede R-2R), acomodação típica de 100~ns e sem registrador de entrada;
+				\item \textbf{Conversão I\(\to\)V:} amplificador de diferenças sobre \(I_{OUT}\) e \(\overline{I_{OUT}}\), que dobra a excursão e gera um sinal simétrico em torno de zero;
+				\item \textbf{Filtro Sallen-Key:} passa-baixas de segunda ordem e ganho unitário; com componentes iguais, \(Q = 0{,}5\), sem sobressinal.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.42\textwidth}
+			\begin{block}{Equações de projeto}
+				\small
+				\vspace{-2mm}
+				\[I_{REF} = \frac{V_{REF}}{R_{REF}}, \qquad I_{OUT} = I_{REF}\,\frac{n}{256}\]
+				\vspace{-3mm}
+				\[f_0 = \frac{1}{2\pi\sqrt{R_1 R_2 C_1 C_2}}\]
+			\end{block}
+		\end{column}
+	\end{columns}
 \end{frame}
 
 %=================================================================
