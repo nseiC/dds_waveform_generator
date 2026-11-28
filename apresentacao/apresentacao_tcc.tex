@@ -15,7 +15,7 @@
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{tikz}
-\usetikzlibrary{positioning,calc,fit,decorations.pathreplacing}
+\usetikzlibrary{positioning,calc,fit,decorations.pathreplacing,decorations.pathmorphing}
 
 \usetheme{UTFPRCM}
 \graphicspath{{./figuras/}}
@@ -844,6 +844,48 @@
 		\normalsize
 		Nicholas Seifert --- UTFPR Campo Mourão\\
 		\textit{Proposta de Desenvolvimento de um Gerador de Funções Digital via FPGA}
+	\end{center}
+\end{frame}
+
+%-----------------------------------------------------------------
+% Slide extra: a jornada. Para usar os logos, coloque os arquivos
+% figuras/logo_utfpr.png e figuras/logo_usp.png; sem eles, aparece o nome.
+\newcommand{\logoporto}[2]{%
+	\IfFileExists{figuras/#1}{\includegraphics[height=12mm]{#1}}%
+	{\tikz\node[draw=utfprcinza, fill=utfpramarelo, rounded corners=3pt, minimum width=22mm, minimum height=12mm, font=\large\bfseries]{#2};}}
+\begin{frame}{A jornada continua}
+	\begin{center}
+		\begin{minipage}{0.62\textwidth}
+			\itshape\small
+			Valeu a pena? Tudo vale a pena\\
+			Se a alma não é pequena.\\
+			Quem quer passar além do Bojador\\
+			Tem que passar além da dor.\\
+			Deus ao mar o perigo e o abismo deu,\\
+			Mas nele é que espelhou o céu.\par
+			\vspace{1mm}
+			\upshape\footnotesize\hfill --- Fernando Pessoa, \textit{Mar Português} (1934)
+		\end{minipage}
+	\end{center}
+	\vspace{2mm}
+	\begin{center}
+		\begin{tikzpicture}[>=stealth, font=\footnotesize]
+			\node (utfpr) at (0,0) {\logoporto{logo_utfpr.png}{UTFPR}};
+			\node (usp) at (9,0) {\logoporto{logo_usp.png}{USP}};
+			\node[below=1mm of utfpr, align=center] {\textbf{Bojador vencido}\\Graduação, 2026};
+			\node[below=1mm of usp, align=center] {\textbf{Próxima travessia}\\o futuro};
+			% mar
+			\draw[utfprcinza!40, thick, decorate, decoration={snake, amplitude=1.2mm, segment length=6mm}]
+				(1.6,-0.35) -- (7.4,-0.35);
+			% rota
+			\draw[->, dashed, thick, utfprcinza] (1.6,0.15) to[bend left=18] (7.4,0.15);
+			% barco
+			\begin{scope}[shift={(4.5,0.55)}, scale=0.45]
+				\fill[utfprcinza] (-1,0) -- (1,0) -- (0.7,-0.45) -- (-0.7,-0.45) -- cycle;
+				\draw[utfprcinza, thick] (0,0) -- (0,1.5);
+				\fill[utfpramarelo, draw=utfprcinza] (0.05,1.45) -- (0.05,0.15) -- (0.9,0.15) -- cycle;
+			\end{scope}
+		\end{tikzpicture}
 	\end{center}
 \end{frame}
 
