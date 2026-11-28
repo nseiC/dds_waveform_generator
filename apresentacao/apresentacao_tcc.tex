@@ -690,14 +690,25 @@
 \end{frame}
 
 \begin{frame}{Diagnóstico do barramento do DAC}
-	\begin{itemize}
-		\item Nos primeiros ensaios, o seno tinha um serrilhado que crescia com a frequência; também aparecia com o código legado, o que apontava para o \eng{hardware};
-		\item Tabelas de teste, carregadas na memória arbitrária, alternam \textbf{um bit de cada vez} em torno do código 128: cada pulso deve ter o dobro da altura do anterior;
-		\item O pulso do bit~2 não apareceu: circuito aberto no cabo, junto ao pino 5 do conector de expansão (GPIO[4]);
-		\item Após a correção, a diferença entre os códigos com o bit~2 em 1 e em 0 ficou abaixo de 0,1~LSB, contra os 4~LSB do defeito.
-	\end{itemize}
+	\begin{columns}[c]
+		\begin{column}{0.6\textwidth}
+			\footnotesize
+		\begin{itemize}
+				\item Nos primeiros ensaios, o seno tinha um serrilhado que crescia com a frequência; também aparecia com o código legado, o que apontava para o \eng{hardware};
+				\item Tabelas de teste, carregadas na memória arbitrária, alternam \textbf{um bit de cada vez} em torno do código 128: cada pulso deve ter o dobro da altura do anterior;
+				\item O pulso do bit~2 não apareceu: circuito aberto no cabo, junto ao pino 5 do conector de expansão (GPIO[4]);
+				\item Após a correção, a diferença entre os códigos com o bit~2 em 1 e em 0 ficou abaixo de 0,1~LSB, contra os 4~LSB do defeito.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.38\textwidth}
+			\begin{figure}
+				\includegraphics[height=0.5\textheight]{cabo_jp5}
+				\caption{Cabo no conector JP5, onde estava o circuito aberto do bit~2.}
+			\end{figure}
+		\end{column}
+	\end{columns}
 	\begin{block}{No projeto}
-		A tabela arbitrária, feita para gerar sinais, serviu também como ferramenta de teste do próprio \eng{hardware}.
+		\small A tabela arbitrária, feita para gerar sinais, serviu também como ferramenta de teste do próprio \eng{hardware}.
 	\end{block}
 \end{frame}
 
