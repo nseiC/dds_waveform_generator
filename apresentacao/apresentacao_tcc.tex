@@ -621,26 +621,6 @@
 	\end{columns}
 \end{frame}
 
-\begin{frame}{Verificação do sistema}
-	\begin{columns}[c]
-		\begin{column}{0.52\textwidth}
-			\begin{figure}
-				\includegraphics[height=0.68\textheight]{tb_system_visao_geral}
-				\caption{Saída do sistema durante a sequência de comandos.}
-			\end{figure}
-		\end{column}
-		\begin{column}{0.45\textwidth}
-			\small
-			\begin{itemize}
-				\item Após o \eng{reset}, sem comando: seno de 1~kHz;
-				\item O \eng{testbench} faz o papel do computador: 100~kHz, sinc, envio de uma tabela (1024 escritas) e forma arbitrária em 50~kHz;
-				\item Cada amostra conferida com a tabela, e a frequência com a pedida;
-				\item \cod{cmd\_sync}: 300 comandos aleatórios de 6~MHz para 10~MHz, entregues uma vez e em ordem.
-			\end{itemize}
-		\end{column}
-	\end{columns}
-\end{frame}
-
 \begin{frame}{Simulação da placa analógica no LTspice}
 	\begin{columns}[c]
 		\begin{column}{0.52\textwidth}
