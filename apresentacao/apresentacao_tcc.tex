@@ -769,14 +769,13 @@
 
 \begin{frame}{Espectro medido}
 	\begin{figure}
-		\includegraphics[width=0.64\textwidth]{bancada_fft}
-		\caption{FFT do osciloscópio: (a) 100~Hz até 2,5~kHz; (b) 100~Hz até 50~MHz; (c) 10~kHz amostrado a 2,5~kS/s.}
+		\includegraphics[trim={0 0 124bp 0}, clip, height=0.55\textheight]{bancada_fft}
+		\caption{FFT do osciloscópio para o seno de 100~Hz: (a) até 2,5~kHz; (b) até 50~MHz.}
 	\end{figure}
 	\vspace{-2mm}
 	\footnotesize
 	\begin{itemize}
-		\item Até 50~MHz, nenhuma componente passou de \(-45{,}6\)~dBc: as imagens em \(f_{\text{clk}} \pm f_{\text{out}}\) ficam abaixo do piso do instrumento;
-		\item Em (c), a fundamental aparece dobrada em 101~Hz: \eng{aliasing} causado pela amostragem do próprio osciloscópio.
+		\item Até 50~MHz, nenhuma componente passou de \(-45{,}6\)~dBc: as imagens em \(f_{\text{clk}} \pm f_{\text{out}}\) ficam abaixo do piso do instrumento.
 	\end{itemize}
 \end{frame}
 
