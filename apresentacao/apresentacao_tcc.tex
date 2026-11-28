@@ -369,25 +369,6 @@
 	O \eng{clock} de 10~MHz respeita o tempo de acomodação do DAC0800 (100~ns).
 \end{frame}
 
-\begin{frame}{Organização hierárquica}
-	\begin{columns}[c]
-		\begin{column}{0.6\textwidth}
-			\begin{figure}
-				\includegraphics[height=0.7\textheight]{hierarquia}
-				\caption{Hierarquia das entidades VHDL. Em cinza, os IPs da Intel.}
-			\end{figure}
-		\end{column}
-		\begin{column}{0.37\textwidth}
-			\small
-			\begin{itemize}
-				\item Uma entidade por função, com portas bem definidas;
-				\item O topo, \cod{DDS}, não contém lógica: apenas liga o PLL, o sincronizador de \eng{reset}, o controle e o núcleo;
-				\item Constantes compartilhadas em um único pacote, \cod{dds\_pkg}, usado pelos blocos e pelos \eng{testbenches}.
-			\end{itemize}
-		\end{column}
-	\end{columns}
-\end{frame}
-
 \begin{frame}{Conversão de frequência sem divisor}
 	\begin{columns}[T]
 		\begin{column}{0.49\textwidth}
@@ -608,7 +589,7 @@
 				\item Os 16 \eng{testbenches} terminaram \textbf{sem nenhum erro} (cerca de 2,5~min);
 				\item Conversão de frequência: as \(2^{18}\) entradas com erro menor que 1~LSB (pior caso: 0,99986~LSB, em 2\,752~Hz);
 				\item Núcleo: 14\,034 amostras comparadas com o modelo, sem diferença;
-				\item Troca de 100~kHz para 262\,143~Hz sem descontinuidade (b);
+				\item Troca de 100~kHz para a frequência máxima sem descontinuidade (b);
 				\item Dente de serra escrito na RAM com o seno na saída (f).
 			\end{itemize}
 		\end{column}
@@ -694,7 +675,7 @@
 		\begin{column}{0.6\textwidth}
 			\footnotesize
 		\begin{itemize}
-				\item Nos primeiros ensaios, o seno tinha um serrilhado que crescia com a frequência; também aparecia com o código legado, o que apontava para o \eng{hardware};
+				\item Nos primeiros ensaios, o seno tinha um serrilhado que crescia com a frequência; também aparecia com a primeira versão do código, o que apontava para o \eng{hardware};
 				\item Tabelas de teste, carregadas na memória arbitrária, alternam \textbf{um bit de cada vez} em torno do código 128: cada pulso deve ter o dobro da altura do anterior;
 				\item O pulso do bit~2 não apareceu: circuito aberto no cabo, junto ao pino 5 do conector de expansão (GPIO[4]);
 				\item Após a correção, a diferença entre os códigos com o bit~2 em 1 e em 0 ficou abaixo de 0,1~LSB, contra os 4~LSB do defeito.
@@ -798,7 +779,8 @@
 
 \begin{frame}{Conclusão}
 	\begin{itemize}
-		\item Gerador DDS completo: seno, triangular, sinc e forma arbitrária, de 0 a 262\,143~Hz em passos de 1~Hz, controlado pelo cabo de gravação da placa;
+		\item Protótipo inicial de gerador DDS: seno, triangular, sinc e forma arbitrária, em passos de 1~Hz, controlado pelo cabo de gravação da placa;
+		\item Interface gráfica documentada no repositório, para os discentes utilizarem no futuro;
 		\item Projeto em blocos encapsulados: 16 \eng{testbenches} sem erros, da conversão de frequência à entidade do topo;
 		\item Menos de 1\,\% do FPGA e margem de tempo de dez vezes; o desempenho espectral é limitado pelos 8~bits do DAC;
 		\item SPICE: THD de \(-70{,}9\)~dBc e maior espúrio, a imagem da tabela, em \(-67\)~dBc;
@@ -818,7 +800,8 @@
 		\item Trocar o DAC0800 por um conversor mais rápido e de maior resolução, elevando o \eng{clock};
 		\item Filtro de reconstrução de ordem mais alta;
 		\item Explorar a simetria do seno para reduzir a tabela;
-		\item Modulações (AM, FM e varredura) e um segundo canal com defasagem controlada.
+		\item Modulações (AM, FM e varredura) e um segundo canal com defasagem controlada;
+		\item Portar a interface gráfica para Windows.
 	\end{itemize}
 \end{frame}
 
@@ -834,9 +817,21 @@
 		\item PEDRONI, V. A. \textbf{Circuit Design and Simulation with VHDL}. 2. ed. Cambridge: MIT Press, 2010.
 		\item GINOSAR, R. Metastability and synchronizers: a tutorial. \textbf{IEEE Design \& Test of Computers}, v.~28, n.~5, p.~23--35, 2011.
 		\item INTEL CORPORATION. \textbf{Virtual JTAG Intel FPGA IP Core User Guide}. San Jose, 2018.
+		\item TERASIC TECHNOLOGIES. \textbf{DE2-115 User Manual}. Hsinchu, 2010.
 		\item TEXAS INSTRUMENTS. \textbf{DAC0800/DAC0802 8-Bit Digital-to-Analog Converters}. Dallas, 2013.
 		\item McSHARRY, P. E. \textit{et al.} A dynamical model for generating synthetic electrocardiogram signals. \textbf{IEEE Transactions on Biomedical Engineering}, v.~50, n.~3, p.~289--294, 2003.
 		\item SEIFERT, N. \textbf{dds\_waveform\_generator}: gerador de formas de onda DDS em FPGA. 2026. Disponível em: \url{https://github.com/nseiC/dds_waveform_generator}.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Agradecimentos}
+	\begin{itemize}
+		\item Ao meu pai, exemplo de virtude em vida; à minha mãe, verdadeira guerreira apesar das dificuldades que a vida mostrou; e à minha avó, pilar de sabedoria;
+		\item Ao corpo docente do DAELN-CM, pelo conhecimento compartilhado durante a graduação;
+		\item Aos professores orientadores, Prof.\ Dr.\ André Luiz Régis Monteiro e Prof.\ Dr.\ Márcio Rodrigues da Cunha, pela oportunidade do projeto de ensino;
+		\item Ao Prof.\ Dr.\ Lucas Ricken Garcia, pelo aconselhamento nas horas em que precisei;
+		\item Ao Prof.\ Dr.\ Francisco José Viglus, pela oportunidade de iniciação científica;
+		\item Aos meus amigos, os verdadeiros, que não me julgaram diante das minhas dificuldades.
 	\end{itemize}
 \end{frame}
 
