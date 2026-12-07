@@ -8,14 +8,14 @@ O somador (\cod{word\_adder}) é um único somador de 32~bits, \cod{Add0}, sem v
 	\caption{Visão RTL do somador (\cod{word\_adder}).}
 	\label{fig:rtl_add}
 	\includegraphics[width=0.8\textwidth]{./figuras/rtl_word_adder}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \begin{figure}
 	\caption{Casos de borda do somador.}
 	\label{fig:tb_add}
 	\includegraphics[width=\textwidth]{./figuras/tb_word_adder}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \section{Registrador de fase}
@@ -26,14 +26,14 @@ O registrador de fase (\cod{phase\_register}) é um registrador de 32~bits com \
 	\caption{Visão RTL do registrador de fase (\cod{phase\_register}).}
 	\label{fig:rtl_preg}
 	\includegraphics[width=0.7\textwidth]{./figuras/rtl_phase_register}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \begin{figure}
 	\caption{Registrador de fase: acima, a saída do \eng{reset} e as cargas; abaixo, o \eng{reset} assíncrono.}
 	\label{fig:tb_preg}
 	\includegraphics[width=\textwidth]{./figuras/tb_phase_register}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \section{Truncador}
@@ -44,14 +44,14 @@ O truncador (\cod{truncator}) não tem lógica: a visão RTL (Figura~\ref{fig:rt
 	\caption{Visão RTL do truncador (\cod{truncator}).}
 	\label{fig:rtl_trunc}
 	\includegraphics[width=0.5\textwidth]{./figuras/rtl_truncator}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \begin{figure}
 	\caption{Casos de borda do truncador.}
 	\label{fig:tb_trunc}
 	\includegraphics[width=\textwidth]{./figuras/tb_truncator}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \section{Multiplexador de saída}
@@ -62,14 +62,14 @@ O multiplexador de saída (\cod{out\_mux}) foi inferido como oito multiplexadore
 	\caption{Visão RTL do multiplexador de saída (\cod{out\_mux}).}
 	\label{fig:rtl_mux}
 	\includegraphics[width=0.45\textwidth]{./figuras/rtl_out_mux}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \begin{figure}
 	\caption{Seleção da forma de onda no multiplexador de saída.}
 	\label{fig:tb_mux}
 	\includegraphics[width=\textwidth]{./figuras/tb_out_mux}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \section{Registrador de saída}
@@ -80,14 +80,14 @@ O registrador de saída (\cod{output\_register}) deve assumir o código 128 (\co
 	\caption{Visão RTL do registrador de saída (\cod{output\_register}).}
 	\label{fig:rtl_oreg}
 	\includegraphics[width=0.65\textwidth]{./figuras/rtl_output_register}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \begin{figure}
 	\caption{Registrador de saída: código 128 no \eng{reset} e carga na borda.}
 	\label{fig:tb_oreg}
 	\includegraphics[width=\textwidth]{./figuras/tb_output_register}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \section{Sincronizador de reset}
@@ -98,14 +98,14 @@ O sincronizador de \eng{reset} (\cod{reset\_sync}) é uma cadeia de três \eng{f
 	\caption{Visão RTL do sincronizador de \eng{reset} (\cod{reset\_sync}).}
 	\label{fig:rtl_rsync}
 	\includegraphics[width=0.65\textwidth]{./figuras/rtl_reset_sync}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \begin{figure}
 	\caption{Entrada e saída do \eng{reset} no sincronizador.}
 	\label{fig:tb_rsync}
 	\includegraphics[width=\textwidth]{./figuras/tb_reset_sync}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \section{Registradores de controle}
@@ -126,12 +126,12 @@ A Figura~\ref{fig:rtl_regs} mostra os registradores de controle (\cod{control\_r
 		\includegraphics[height=6.5cm]{./figuras/rtl_control_registers_1}\\[2pt]
 		{\smallfont (b)}
 	\end{minipage}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \begin{figure}
 	\caption{Decodificação dos comandos nos registradores de controle.}
 	\label{fig:tb_regs}
 	\includegraphics[width=\textwidth]{./figuras/tb_control_registers}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}

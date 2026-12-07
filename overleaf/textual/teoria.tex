@@ -17,7 +17,7 @@ Assim, \(N\), \(P\) e \(D\) são números de bits, e não de amostras. Neste tra
 	\caption{Arquitetura clássica de um sintetizador digital direto e o sinal em cada ponto.}
 	\label{fig:dds_blocos}
 	\includegraphics[width=\textwidth]{./figuras/dds_blocos}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \subsection{Acumulador de fase}
@@ -43,7 +43,7 @@ A Figura~\ref{fig:roda_fase} ilustra o acumulador como uma roda: com \(N = 8\), 
 	\caption{Roda de fase de um acumulador de 8~bits (\(N = 8\)) com \(M = 40\) e tabela de 16 posições (\(P = 4\)): à esquerda, as primeiras posições do ponteiro; à direita, as amostras resultantes.}
 	\label{fig:roda_fase}
 	\includegraphics[width=\textwidth]{./figuras/roda_fase}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \subsection{Conversão de fase em amplitude}
@@ -52,7 +52,7 @@ A conversão de fase em amplitude é feita por uma tabela que guarda um período
 \begin{equation}\label{eq:lut_seno}
 	x[n] = \operatorname{round}\!\left(2^{D-1} + \left(2^{D-1}-1\right)\sin\frac{2\pi n}{2^{P}}\right),
 \end{equation}
-de forma que o zero do sinal corresponde ao código \(2^{D-1}\). Como a tabela pode conter qualquer sequência, a mesma arquitetura gera rampas, pulsos ou formas arbitrárias. Para senoides, há técnicas que reduzem o tamanho da tabela explorando a simetria do seno, guardando apenas um quarto de período, ou que substituem a tabela por aproximações polinomiais ou pelo algoritmo CORDIC \cite{vankka2001}. Neste trabalho a tabela completa é usada, pois a memória do \ac{fpga} é suficiente e a mesma estrutura atende às formas arbitrárias.
+de forma que o zero do sinal corresponde ao código \(2^{D-1}\). Como a tabela pode conter qualquer sequência, a mesma arquitetura gera rampas, pulsos ou formas arbitrárias. Para senoides, há técnicas que reduzem o tamanho da tabela explorando a simetria do seno, guardando apenas um quarto de período, ou que substituem a tabela por aproximações polinomiais ou pelo algoritmo \ac{cordic} \cite{vankka2001}. Neste trabalho a tabela completa é usada, pois a memória do \ac{fpga} é suficiente e a mesma estrutura atende às formas arbitrárias.
 
 A amostra de \(D\)~bits introduz um erro de quantização de amplitude. Para uma senoide de escala completa, considerando o erro como ruído uniforme, a \ac{snr} máxima é \cite{kester2005}
 \begin{equation}\label{eq:snr}
@@ -73,7 +73,7 @@ A Figura~\ref{fig:espectros}(a) mostra o espectro das amostras de um \ac{dds} co
 	\caption{(a) Espectro das amostras de um \acs{dds} com \(N = 32\), \(P = 10\) e \(D = 8\), obtido por simulação numérica; (b) saída de um \acs{dac} com retenção de ordem zero: imagens em torno dos múltiplos de \(f_{clk}\), envoltória sinc e efeito do filtro de reconstrução usado neste trabalho.}
 	\label{fig:espectros}
 	\includegraphics[width=\textwidth]{./figuras/espectros}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \subsection{Conversão digital-analógica e reconstrução}
@@ -90,9 +90,9 @@ O filtro de reconstrução é um passa-baixas que deixa passar \(f_{out}\) e ate
 
 \subsection{FPGA e a família Cyclone IV E}
 
-Um \ac{fpga} é um circuito integrado cuja função lógica é definida após a fabricação, por configuração. Na família Cyclone IV E, da Intel, o recurso básico é o \ac{le}, composto por uma tabela de quatro entradas, que implementa qualquer função combinacional dessas entradas, e por um registrador programável. Além dos \acp{le}, o dispositivo oferece blocos de memória M9K, de 9\,216~bits cada, que podem ser configurados como \ac{rom} ou como \ac{ram} de uma ou duas portas; multiplicadores dedicados de \(18 \times 18\)~bits, que também operam como dois de \(9 \times 9\); e \acp{pll} (malhas de captura de fase, do inglês \eng{Phase-Locked Loops}), que geram \eng{clocks} com frequência múltipla ou submúltipla da referência \cite{intel2016cyclone}.
+Um \ac{fpga} é um circuito integrado cuja função lógica é definida após a fabricação, por configuração. Na família Cyclone IV E, da Intel, o recurso básico é o \ac{le}, composto por uma tabela de quatro entradas, que implementa qualquer função combinacional dessas entradas, e por um registrador programável. Além dos \acp{le}, o dispositivo oferece blocos de memória M9K, de 9\,216~bits cada, que podem ser configurados como \ac{rom} ou como \ac{ram} de uma ou duas portas; multiplicadores dedicados de \(18 \times 18\)~bits, que também operam como dois de \(9 \times 9\); e \acp{pll}, que geram \eng{clocks} com frequência múltipla ou submúltipla da referência \cite{intel2016cyclone}.
 
-A placa DE2-115, da Terasic, usa o EP4CE115F29C7, com 114\,480 \acp{le}, 432 blocos M9K (3\,981\,312~bits de memória), 266 multiplicadores de \(18 \times 18\)~bits e quatro \acp{pll}. A placa oferece um oscilador de 50~MHz, botões com circuito de \eng{debounce}, \eng{LEDs}, um conector de expansão de 40 pinos com \ac{gpio} e um gravador USB-Blaster integrado, acessível pela porta \ac{usb} \cite{terasic2010}.
+A placa DE2-115, da Terasic, usa o EP4CE115F29C7, com 114\,480 \acp{le}, 432 blocos M9K (3\,981\,312~bits de memória), 266 multiplicadores de \(18 \times 18\)~bits e quatro \acp{pll}. A placa oferece um oscilador de 50~MHz, botões com circuito de \eng{debounce}, \acp{led}, um conector de expansão de 40 pinos com \ac{gpio} e um gravador USB-Blaster integrado, acessível pela porta \ac{usb} \cite{terasic2010}.
 
 \subsection{VHDL e fluxo de projeto}
 
@@ -104,9 +104,9 @@ Funções comuns são oferecidas pelo fabricante como blocos de \ac{ip}, configu
 
 \subsection{JTAG e Virtual JTAG}
 
-O padrão IEEE 1149.1, conhecido como \ac{jtag}, define uma \ac{tap} serial, com os sinais TCK, TMS, TDI e TDO, controlada por uma máquina de estados. Duas sequências de estados são usadas para acessar o dispositivo: a do registrador de instrução (IR), que escolhe qual registrador de dados será acessado, e a do registrador de dados (DR). No acesso ao DR, o estado Capture-DR carrega um valor no registrador; o Shift-DR desloca os bits, um por \eng{clock}, entrando por TDI e saindo por TDO; e o Update-DR aplica o valor deslocado \cite{ieee2013jtag}.
+O padrão IEEE 1149.1, conhecido como \ac{jtag}, define uma \ac{tap} serial, com os sinais \ac{tck}, \ac{tms}, \ac{tdi} e \ac{tdo}, controlada por uma máquina de estados. Duas sequências de estados são usadas para acessar o dispositivo: a do \ac{ir}, que escolhe qual registrador de dados será acessado, e a do \ac{dr}. No acesso ao \acs{dr}, o estado Capture-DR carrega um valor no registrador; o Shift-DR desloca os bits, um por \eng{clock}, entrando por \acs{tdi} e saindo por \acs{tdo}; e o Update-DR aplica o valor deslocado \cite{ieee2013jtag}.
 
-Nos \acp{fpga} da Intel, a mesma porta \ac{jtag} usada para a gravação pode ser compartilhada com a lógica do usuário. O bloco Virtual \ac{jtag} cria uma \ac{tap} virtual: ele entrega ao projeto o \eng{clock} \cod{tck}, o bit \cod{tdi}, a instrução atual (\cod{ir\_in}) e sinais que indicam os estados Capture-DR, Shift-DR e Update-DR, e recebe de volta o bit \cod{tdo}. No computador, o programa \cod{quartus\_stp} oferece comandos Tcl para deslocar valores nos registradores IR e DR virtuais, através do USB-Blaster \cite{intel2018vjtag}.
+Nos \acp{fpga} da Intel, a mesma porta \ac{jtag} usada para a gravação pode ser compartilhada com a lógica do usuário. O bloco Virtual \ac{jtag} cria uma \ac{tap} virtual: ele entrega ao projeto o \eng{clock} \cod{tck}, o bit \cod{tdi}, a instrução atual (\cod{ir\_in}) e sinais que indicam os estados Capture-DR, Shift-DR e Update-DR, e recebe de volta o bit \cod{tdo}. No computador, o programa \cod{quartus\_stp} oferece comandos Tcl para deslocar valores nos registradores \acs{ir} e \acs{dr} virtuais, através do USB-Blaster \cite{intel2018vjtag}.
 
 \subsection{Domínios de \eng{clock} e metaestabilidade}\label{sec:cdc}
 

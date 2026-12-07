@@ -6,20 +6,20 @@ A técnica que viabiliza esses instrumentos é a \ac{dds}, descrita por \textcit
 
 Os \acp{fpga} são adequados para implementar a \ac{dds}: oferecem memória interna para as tabelas, multiplicadores dedicados, \acp{pll} para gerar o \eng{clock} e lógica suficiente para acrescentar interfaces de controle. O curso de Engenharia Eletrônica da \ac{utfpr} dispõe da placa de desenvolvimento DE2-115, com um \ac{fpga} Cyclone IV E, que reúne esses recursos \cite{terasic2010}.
 
-Este trabalho apresenta o desenvolvimento de um gerador de formas de onda por \ac{dds} completo, do código em \ac{vhdl} ao conector de saída. O núcleo digital roda no \ac{fpga} da DE2-115 e é controlado pelo computador através do próprio cabo de gravação da placa, usando um recurso da Intel baseado no padrão \ac{jtag}, o Virtual \acs{jtag}. Uma placa analógica própria converte as amostras em tensão, com um \ac{dac} de 8~bits, um filtro de reconstrução e ajuste de amplitude. Uma interface gráfica em Python permite escolher a frequência, a forma de onda e o conteúdo de uma tabela arbitrária.
+Este trabalho apresenta o desenvolvimento de um gerador de funções por \ac{dds} completo, do código em \ac{vhdl} ao conector de saída. O núcleo digital roda no \ac{fpga} da DE2-115 e é controlado pelo computador através do próprio cabo de gravação da placa, usando um recurso da Intel baseado no padrão \ac{jtag}, o Virtual \acs{jtag}. Uma placa analógica própria converte as amostras em tensão, com um \ac{dac} de 8~bits, um filtro de reconstrução e ajuste de amplitude. Uma interface gráfica em Python permite escolher a frequência, a forma de onda e o conteúdo de uma tabela arbitrária.
 
 Os capítulos seguintes estão organizados da seguinte forma: o Capítulo~\ref{cap:teoria} apresenta a fundamentação teórica da \ac{dds}, dos \acp{fpga} e dos circuitos analógicos de saída; o Capítulo~\ref{cap:metodologia} descreve o projeto do sistema, do núcleo digital, da verificação por simulação, da interface com o usuário e da placa analógica; o Capítulo~\ref{cap:resultados} apresenta e discute os resultados de síntese, de simulação e de bancada; e o Capítulo~\ref{cap:conclusao} reúne as conclusões e as propostas de trabalhos futuros.
 
 \section{Objetivos}
 
-O objetivo principal deste trabalho é desenvolver um gerador de formas de onda por síntese digital direta, implementado em \ac{fpga} e controlado por computador, capaz de gerar senoides, ondas triangulares, funções sinc e formas arbitrárias com frequência de 0 a 262\,143~Hz. A frequência é pedida em hertz inteiros, em passos de 1~Hz; a resolução do acumulador de fase, de 2,33~mHz, limita o erro entre a frequência pedida e a gerada.
+O objetivo principal deste trabalho é desenvolver um gerador de funções por síntese digital direta, implementado em \ac{fpga} e controlado por computador, capaz de gerar senoides, ondas triangulares, funções sinc e formas arbitrárias com frequência de 0 a 262\,143~Hz. A frequência é pedida em hertz inteiros, em passos de 1~Hz; a resolução do acumulador de fase, de 2,33~mHz, limita o erro entre a frequência pedida e a gerada.
 
 Os objetivos específicos podem ser discriminados como:
 \begin{itemize}
 	\item Implementar em \ac{vhdl} um núcleo \ac{dds} com acumulador de fase de 32~bits, tabelas de 1024~amostras de 8~bits e conversão da frequência em hertz para a palavra de sintonia sem o uso de divisores;
 	\item Implementar o controle pelo computador através do Virtual \ac{jtag}, incluindo a passagem segura dos comandos entre domínios de \eng{clock} e a escrita da forma arbitrária com o gerador em operação;
 	\item Organizar o projeto digital em blocos encapsulados, cada um com interface bem definida, e verificar cada bloco por simulação com \eng{testbenches} autoverificáveis;
-	\item Projetar a placa analógica de saída, com \ac{dac}, conversão corrente-tensão, filtro de reconstrução e ajuste de amplitude, e avaliá-la por simulação SPICE;
+	\item Projetar a placa analógica de saída, com \ac{dac}, conversão corrente-tensão, filtro de reconstrução e ajuste de amplitude, e avaliá-la por simulação \ac{spice};
 	\item Desenvolver uma interface gráfica para configurar a frequência, a forma de onda e a tabela arbitrária;
 	\item Validar o sistema completo em bancada.
 \end{itemize}

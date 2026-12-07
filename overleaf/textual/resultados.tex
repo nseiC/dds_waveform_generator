@@ -18,7 +18,7 @@ O projeto foi compilado no Quartus Prime 18.1 Lite para o EP4CE115F29C7. A Tabel
 		\acp{pll} & 1 & 4\\
 		Pinos & 14 & 529\\\bottomrule
 	\end{tabular}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{table}
 
 A Tabela~\ref{tab:tempo} resume a análise de tempo, no modelo mais lento do dispositivo (1,2~V e 85~°C). A lógica acionada pelo \eng{clock} de 10~MHz poderia operar a até 100,28~MHz, uma margem de dez vezes, e a lógica acionada pelo \eng{clock} do \ac{jtag}, a até 29,49~MHz, contra os 6~MHz máximos do USB-Blaster. Todas as folgas são positivas, e nenhum caminho ficou sem restrição de tempo.
@@ -31,14 +31,14 @@ A Tabela~\ref{tab:tempo} resume a análise de tempo, no modelo mais lento do dis
 		10~MHz (\ac{pll}) & 100,28~MHz & 90,0~ns & 0,32~ns\\
 		\cod{tck} (\ac{jtag}) & 29,49~MHz & 33,0~ns & 0,40~ns\\\bottomrule
 	\end{tabular}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{table}
 
 A análise de metaestabilidade do Quartus identificou duas cadeias sincronizadoras de três registradores, a do \cod{cmd\_sync} e a do \cod{reset\_sync}, com tempo de acomodação disponível de pelo menos 293~ns, e estimou um tempo médio entre falhas típico superior a \(10^{9}\) anos para o projeto.
 
 \section{Verificação do núcleo digital}
 
-Os 16 \eng{testbenches} da Tabela~\ref{tab:testbenches} terminaram sem nenhum erro. A execução completa leva cerca de 2,5~min em um computador pessoal; os mais demorados são o do conversor de frequência (\cod{tb\_frequency\_\allowbreak translator}), que percorre as \(2^{18}\) entradas, e o \cod{tb\_DDS}, que simula o modelo do \ac{pll}. As figuras de simulação desta seção e das seguintes foram desenhadas a partir dos sinais gravados nessas simulações. Antes de cada uma, uma figura mostra o bloco correspondente no RTL Viewer do Quartus, que desenha o circuito inferido a partir do \ac{vhdl}, depois da análise e elaboração do projeto. Os blocos menores, que não são discutidos aqui, têm a visão RTL e a simulação reunidas no Apêndice~\ref{ap:blocos}.
+Os 16 \eng{testbenches} da Tabela~\ref{tab:testbenches} terminaram sem nenhum erro. A execução completa leva cerca de 2,5~min em um computador pessoal; os mais demorados são o do conversor de frequência (\cod{tb\_frequency\_\allowbreak translator}), que percorre as \(2^{18}\) entradas, e o \cod{tb\_DDS}, que simula o modelo do \ac{pll}. As figuras de simulação desta seção e das seguintes foram desenhadas a partir dos sinais gravados nessas simulações. Antes de cada uma, uma figura mostra o bloco correspondente no RTL Viewer do Quartus, que desenha o circuito inferido a partir do \ac{vhdl} no nível de transferência entre registradores (\eng{Register Transfer Level}, \acs{rtl})\acuse{rtl}, depois da análise e elaboração do projeto. Os blocos menores, que não são discutidos aqui, têm a visão \acs{rtl} e a simulação reunidas no Apêndice~\ref{ap:blocos}.
 
 \subsection{Conversão de frequência}
 
@@ -48,7 +48,7 @@ No RTL, o conversor de frequência é um único multiplicador, \cod{Mult0}, entr
 	\caption{Visão RTL do conversor de frequência (\cod{frequency\_translator}).}
 	\label{fig:rtl_ftw}
 	\includegraphics[width=\textwidth]{./figuras/rtl_frequency_translator}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 O \eng{testbench} percorreu as \(2^{18}\) frequências possíveis, de 0 a 262\,143~Hz, e comparou a palavra de sintonia de cada uma com o valor exato \(f \cdot 2^{32}/f_{clk}\). O erro absoluto ficou sempre abaixo de 1~\ac{lsb} de \(M\), como previsto no Capítulo~\ref{cap:metodologia}: o pior caso abaixo do valor exato foi de 0,99986~\ac{lsb}, em 2\,752~Hz, e o pior caso acima, de 0,003~\ac{lsb}, em 259\,908~Hz. O erro fica quase todo abaixo do valor exato porque a multiplicação descarta a parte fracionária; os pequenos erros acima vêm do arredondamento de \(K\) para cima. Uma unidade de \(M\) corresponde ao menor passo de frequência do acumulador, 2,33~mHz. No pior caso, portanto, a saída fica 2,3~mHz abaixo do pedido, menos de uma parte por milhão em 2\,752~Hz.
@@ -61,7 +61,7 @@ A Figura~\ref{fig:rtl_acc} mostra o acumulador de fase no RTL: o conversor de fr
 	\caption{Visão RTL do acumulador de fase (\cod{phase\_accumulator}).}
 	\label{fig:rtl_acc}
 	\includegraphics[width=\textwidth]{./figuras/rtl_phase_accumulator}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 Para entender o que esse circuito faz, vale imaginar o acumulador como um relógio de um só ponteiro, com \(2^{32}\) marcas em volta do mostrador, cerca de 4,3 bilhões (Figura~\ref{fig:relogio_fase}). A cada \eng{clock}, dez milhões de vezes por segundo, o ponteiro salta \(M\) marcas, e quando passa do topo continua a contagem do início, como um relógio de verdade. Cada volta completa é um período do sinal, e a frequência é o número de voltas por segundo. A tabela não enxerga as marcas uma a uma: o mostrador é dividido em 1024 setores, um por endereço, e a amostra só muda quando o ponteiro entra em outro setor. A roda de fase da Figura~\ref{fig:roda_fase} mostra a mesma ideia em escala reduzida.
@@ -70,7 +70,7 @@ Para entender o que esse circuito faz, vale imaginar o acumulador como um relóg
 	\caption{O acumulador de fase como um relógio de \(2^{32}\) marcas e 1024 setores, para três valores de \(M\). Ilustração fora de escala.}
 	\label{fig:relogio_fase}
 	\includegraphics[width=\textwidth]{./figuras/relogio_fase}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 Com o menor salto possível, \(M = 1\), o ponteiro anda dez milhões de marcas por segundo, o que não chega a um grau, e leva 429,5~s, pouco mais de sete minutos, para dar uma volta. A frequência é de 2,33~mHz, o menor passo do acumulador: cada unidade a mais em \(M\) acrescenta 2,33~mHz, e essa é a resolução \(\Delta f\). Para gerar 1~kHz, o ponteiro precisa dar uma volta a cada 10\,000 \eng{clocks}, o que pede \(M = 2^{32}/10\,000 = 429\,496{,}7\). Como \(M\) é inteiro, o gerador usa 429\,496 e produz 999,9983~Hz, a 1,7~mHz do pedido, menos de um passo de resolução. Nesse caso, o ponteiro passa cerca de dez \eng{clocks} em cada setor, e cada amostra da tabela se repete cerca de dez vezes. Na frequência máxima, de 262\,143~Hz, o salto é tão grande que a volta se completa em 38 \eng{clocks}, e o ponteiro pula cerca de 27 setores de cada vez.
@@ -85,7 +85,7 @@ A Figura~\ref{fig:rtl_lut} mostra a conversão de fase em amplitude no RTL: as t
 	\caption{Visão RTL das tabelas de forma de onda (\cod{LUT}).}
 	\label{fig:rtl_lut}
 	\includegraphics[width=0.75\textwidth]{./figuras/rtl_LUT}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 A Figura~\ref{fig:tb_lut} mostra, para cada memória, o valor lido em cada um dos 1024 endereços, percorridos em ordem embaralhada, sobre o conteúdo esperado dos arquivos \ac{mif}. As seis varreduras terminaram sem nenhuma diferença. A varredura (e) foi feita com a escrita de um novo padrão em toda a \ac{ram} ao mesmo tempo, e confirma que a escrita não perturba a leitura das outras tabelas; a varredura (f) confirma que a \ac{ram} devolve o padrão escrito, três períodos de uma senoide. A Figura~\ref{fig:tb_lut_lat} mostra a latência de dois \eng{clocks} entre o endereço e a amostra.
@@ -94,14 +94,14 @@ A Figura~\ref{fig:tb_lut} mostra, para cada memória, o valor lido em cada um do
 	\caption{Leitura das quatro memórias, endereço a endereço, comparada com o conteúdo esperado.}
 	\label{fig:tb_lut}
 	\includegraphics[width=\textwidth]{./figuras/tb_LUT_tabelas}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \begin{figure}
 	\caption{Latência de dois \eng{clocks} entre o endereço e a amostra nas memórias.}
 	\label{fig:tb_lut_lat}
 	\includegraphics[width=\textwidth]{./figuras/tb_LUT_latencia}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \subsection{Núcleo DDS}
@@ -112,7 +112,7 @@ A Figura~\ref{fig:rtl_core} mostra o núcleo no RTL, com os três blocos ligados
 	\caption{Visão RTL do núcleo \acs{dds} (\cod{dds\_core}).}
 	\label{fig:rtl_core}
 	\includegraphics[width=\textwidth]{./figuras/rtl_dds_core}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 O \eng{testbench} do núcleo \cod{dds\_core} comparou 14\,034 amostras de saída com o modelo de referência, sem nenhuma diferença. A Figura~\ref{fig:tb_core} mostra trechos da saída em cada situação testada. Na Figura~\ref{fig:tb_core}(b), a frequência muda de 100~kHz para 262\,143~Hz no instante marcado pela linha tracejada, e o sinal continua sem descontinuidade. Na Figura~\ref{fig:tb_core}(f), a forma de onda é um dente de serra escrito na \ac{ram} enquanto o seno estava na saída.
@@ -121,7 +121,7 @@ O \eng{testbench} do núcleo \cod{dds\_core} comparou 14\,034 amostras de saída
 	\caption{Saída do núcleo \acs{dds} para as quatro formas de onda, na troca de frequência e após a escrita da tabela arbitrária.}
 	\label{fig:tb_core}
 	\includegraphics[width=\textwidth]{./figuras/tb_dds_core_formas}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 A Figura~\ref{fig:tb_core_lat} mostra a saída do \eng{reset} em 100~kHz. Durante o \eng{reset}, a amostra permanece em 128, o zero do sinal. Depois dele, o endereço avança 10 posições por \eng{clock} (\(100~\text{kHz} \cdot 1024/10~\text{MHz} \approx 10{,}24\)), e cada endereço aparece na saída três \eng{clocks} depois, como previsto.
@@ -130,7 +130,7 @@ A Figura~\ref{fig:tb_core_lat} mostra a saída do \eng{reset} em 100~kHz. Durant
 	\caption{Saída do \eng{reset} no núcleo \acs{dds}: latência de três \eng{clocks} entre o endereço e a amostra.}
 	\label{fig:tb_core_lat}
 	\includegraphics[width=\textwidth]{./figuras/tb_dds_core_latencia}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \section{Verificação do controle pelo computador}
@@ -141,7 +141,7 @@ A Figura~\ref{fig:rtl_vjtag} mostra o \cod{vjtag\_dr} no RTL. À esquerda ficam 
 	\caption{Visão RTL do registrador de dados do Virtual \acs{jtag} (\cod{vjtag\_dr}).}
 	\label{fig:rtl_vjtag}
 	\includegraphics[width=\textwidth]{./figuras/rtl_vjtag_dr}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 A Figura~\ref{fig:tb_vjtag} mostra dois comandos de frequência no bloco \cod{vjtag\_dr}. Em cada um, o Capture-DR é seguido de 18 ciclos de Shift-DR, em que os bits entram por \cod{tdi}, com o \ac{lsb} primeiro, e o registrador \cod{dr} se forma. No Update-DR, o valor é copiado para \cod{cmd\_data} e \cod{cmd\_toggle} muda de nível. Durante o segundo deslocamento, \cod{tdo} devolve o valor do primeiro comando (\cod{2A5A5}), carregado no Capture-DR, o que permite ler a configuração.
@@ -150,7 +150,7 @@ A Figura~\ref{fig:tb_vjtag} mostra dois comandos de frequência no bloco \cod{vj
 	\caption{Dois comandos de frequência no registrador de dados do Virtual \acs{jtag}.}
 	\label{fig:tb_vjtag}
 	\includegraphics[width=\textwidth]{./figuras/tb_vjtag_dr}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 A Figura~\ref{fig:rtl_cmd_sync} mostra o \cod{cmd\_sync} no RTL: a cadeia de três \eng{flip-flops} do sincronizador (\cod{sync}), o registrador \cod{last}, que guarda o último nível visto, a comparação entre os dois e os registradores de saída \cod{valid} e \cod{data}.
@@ -159,7 +159,7 @@ A Figura~\ref{fig:rtl_cmd_sync} mostra o \cod{cmd\_sync} no RTL: a cadeia de tr�
 	\caption{Visão RTL da passagem de comandos entre domínios de \eng{clock} (\cod{cmd\_sync}).}
 	\label{fig:rtl_cmd_sync}
 	\includegraphics[width=\textwidth]{./figuras/rtl_cmd_sync}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 A Figura~\ref{fig:tb_cmd_sync} mostra a passagem de um comando para o domínio de 10~MHz. A mudança de \cod{src\_toggle} percorre os três \eng{flip-flops} do sincronizador; quando chega ao último, o dado é copiado para \cod{dst\_data} e \cod{dst\_valid} pulsa por um \eng{clock}. No \eng{testbench}, 300 comandos com dados e intervalos aleatórios, gerados por um \eng{clock} de 6~MHz sem relação de fase com o de destino, foram entregues uma única vez, em ordem e com o dado correto, e um \eng{reset} no destino não repetiu nenhum comando.
@@ -168,7 +168,7 @@ A Figura~\ref{fig:tb_cmd_sync} mostra a passagem de um comando para o domínio d
 	\caption{Passagem de um comando do domínio do \cod{tck} para o de 10~MHz.}
 	\label{fig:tb_cmd_sync}
 	\includegraphics[width=\textwidth]{./figuras/tb_cmd_sync}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 A Figura~\ref{fig:rtl_jtag} mostra o \cod{jtag\_control} no RTL, com os três blocos: \cod{vjtag\_dr}, \cod{cmd\_sync} e \cod{control\_registers}. O comando de 20~bits sai do \cod{vjtag\_dr}, atravessa o \cod{cmd\_sync} e é separado em instrução e dado na entrada dos registradores.
@@ -177,7 +177,7 @@ A Figura~\ref{fig:rtl_jtag} mostra o \cod{jtag\_control} no RTL, com os três bl
 	\caption{Visão RTL do controle pelo computador (\cod{jtag\_control}).}
 	\label{fig:rtl_jtag}
 	\includegraphics[width=\textwidth]{./figuras/rtl_jtag_control}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 A Figura~\ref{fig:tb_jtag} mostra o caminho completo de um comando de 440~Hz no bloco \cod{jtag\_control}: do deslocamento no domínio do \cod{tck} até o registrador de frequência, acionado pelo \eng{clock} de 10~MHz. O registrador é atualizado 566~ns após o Update-DR, um tempo muito menor que o de um novo deslocamento. No mesmo \eng{testbench}, 64 escritas consecutivas na tabela geraram 64 pulsos de escrita, na ordem e com os endereços e dados corretos.
@@ -186,7 +186,7 @@ A Figura~\ref{fig:tb_jtag} mostra o caminho completo de um comando de 440~Hz no 
 	\caption{Comando de frequência do registrador de dados do \acs{jtag} até o registrador de frequência.}
 	\label{fig:tb_jtag}
 	\includegraphics[width=\textwidth]{./figuras/tb_jtag_control}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \section{Verificação do sistema}\label{sec:verif_sistema}
@@ -197,7 +197,7 @@ A Figura~\ref{fig:rtl_dds} mostra a entidade do topo no RTL. Ela contém apenas 
 	\caption{Visão RTL da entidade do topo (\cod{DDS}).}
 	\label{fig:rtl_dds}
 	\includegraphics[width=\textwidth]{./figuras/rtl_DDS}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 O \eng{testbench} \cod{tb\_system} reúne o controle e o núcleo e faz o papel do computador, enviando a mesma sequência de comandos que a interface gráfica enviaria. A Figura~\ref{fig:tb_sys} mostra a saída durante toda a simulação. Após o \eng{reset}, sem nenhum comando, o gerador produz o seno de 1~kHz. Em seguida, o computador pede 100~kHz e seno, depois sinc, envia uma tabela inteira, com 1024 escritas, e escolhe a forma arbitrária em 50~kHz. A Figura~\ref{fig:tb_sys_det}(a) mostra o momento em que o comando de frequência chega, e a Figura~\ref{fig:tb_sys_det}(b), a tabela enviada sendo reproduzida. Em cada trecho, cada amostra foi comparada com a tabela correspondente, e a frequência medida pelas voltas do endereço coincidiu com a pedida, dentro da tolerância de 0,1\% usada no \eng{testbench}.
@@ -206,30 +206,30 @@ O \eng{testbench} \cod{tb\_system} reúne o controle e o núcleo e faz o papel d
 	\caption{Saída do sistema durante a sequência de comandos do computador.}
 	\label{fig:tb_sys}
 	\includegraphics[width=\textwidth]{./figuras/tb_system_visao_geral}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \begin{figure}
 	\caption{Detalhes da simulação do sistema: (a) chegada do comando de frequência; (b) tabela enviada pelo \acs{jtag} reproduzida na saída.}
 	\label{fig:tb_sys_det}
 	\includegraphics[width=\textwidth]{./figuras/tb_system_detalhes}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
-Por fim, o \eng{testbench} \cod{tb\_DDS} simula a entidade do topo, com o \ac{pll} e as memórias pelos modelos da Intel. A Figura~\ref{fig:tb_pll} mostra o travamento do \ac{pll}: o \eng{clock} de 10~MHz surge, o \eng{LED} de travamento acende e o \eng{reset} interno é liberado três \eng{clocks} depois. Com o \ac{pll} travado, o \eng{testbench} também confere que o \eng{clock} do \ac{dac} tem 10~MHz, que sua borda de subida ocorre com o \eng{clock} interno em nível baixo e que os bits do \ac{dac} ficam estáveis de 45~ns antes a 45~ns depois de cada borda. A Figura~\ref{fig:tb_dds} mostra os pinos do \ac{dac}: o seno de 1~kHz após a liberação do botão e o retorno ao código 128 quando o botão é pressionado novamente. A frequência medida nos pinos ficou dentro de 1~Hz de 1~kHz, a tolerância usada no \eng{testbench}.
+Por fim, o \eng{testbench} \cod{tb\_DDS} simula a entidade do topo, com o \ac{pll} e as memórias pelos modelos da Intel. A Figura~\ref{fig:tb_pll} mostra o travamento do \ac{pll}: o \eng{clock} de 10~MHz surge, o \acs{led} de travamento acende e o \eng{reset} interno é liberado três \eng{clocks} depois. Com o \ac{pll} travado, o \eng{testbench} também confere que o \eng{clock} do \ac{dac} tem 10~MHz, que sua borda de subida ocorre com o \eng{clock} interno em nível baixo e que os bits do \ac{dac} ficam estáveis de 45~ns antes a 45~ns depois de cada borda. A Figura~\ref{fig:tb_dds} mostra os pinos do \ac{dac}: o seno de 1~kHz após a liberação do botão e o retorno ao código 128 quando o botão é pressionado novamente. A frequência medida nos pinos ficou dentro de 1~Hz de 1~kHz, a tolerância usada no \eng{testbench}.
 
 \begin{figure}
 	\caption{Travamento do \acs{pll} e liberação do \eng{reset} interno na entidade do topo.}
 	\label{fig:tb_pll}
 	\includegraphics[width=\textwidth]{./figuras/tb_DDS_pll}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \begin{figure}
 	\caption{Código nos pinos do \acs{dac} na simulação da entidade do topo.}
 	\label{fig:tb_dds}
 	\includegraphics[width=\textwidth]{./figuras/tb_DDS_saida}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \section{Simulação da placa analógica}\label{sec:spice}
@@ -249,7 +249,7 @@ A simulação no LTspice cobre 5~ms, ou cinco períodos do seno de 1~kHz produzi
 		Frequência & 1,000~kHz & 999,998~Hz\\
 		Atraso do filtro em 1~kHz & 321~ns & 317~ns\\\bottomrule
 	\end{tabular}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{table}
 
 A Figura~\ref{fig:spice_tempo}(b) mostra o efeito do filtro de reconstrução em uma subida do seno. Antes do filtro, a saída é uma escada: em 1~kHz, cada código dura cerca de 1~\(\mu\)s e cada degrau tem 18,75~mV, um \ac{lsb} multiplicado pelo ganho. Depois do filtro, as transições ficam suavizadas e atrasadas em 321~ns. Esse atraso concorda com o atraso de grupo de um filtro de segunda ordem em baixa frequência, \(1/(Q\,\omega_0) \approx 317\)~ns, e não depende da forma de onda.
@@ -258,7 +258,7 @@ A Figura~\ref{fig:spice_tempo}(b) mostra o efeito do filtro de reconstrução em
 	\caption{Simulação da placa analógica para o seno de 1~kHz: (a) saídas do conversor corrente-tensão e do circuito; (b) detalhe de uma subida, antes e depois do filtro.}
 	\label{fig:spice_tempo}
 	\includegraphics[width=\textwidth]{./figuras/spice_tempo}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 A Figura~\ref{fig:spice_fft} mostra o espectro dos dois pontos, calculado pelo LTspice com resolução de 200~Hz e normalizado pela componente de 1~kHz. Aparecem três grupos de componentes, todos previstos no Capítulo~\ref{cap:teoria}:
@@ -272,7 +272,7 @@ A Figura~\ref{fig:spice_fft} mostra o espectro dos dois pontos, calculado pelo L
 	\caption{Espectro da simulação da placa analógica para o seno de 1~kHz, antes e depois do filtro de reconstrução.}
 	\label{fig:spice_fft}
 	\includegraphics[width=\textwidth]{./figuras/spice_fft}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \section{Ensaios em bancada}\label{sec:bancada}
@@ -283,7 +283,7 @@ A faixa de frequência completa, de 0 a 262\,143~Hz, foi verificada na simulaç�
 	\caption{Montagem de bancada.}
 	\label{fig:bancada}
 	\includegraphics[width=0.8\textwidth]{./figuras/bancada}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \subsection{Condições dos ensaios}
@@ -324,7 +324,7 @@ A Tabela~\ref{tab:bancada} resume as medidas de seno nos dois pontos. A frequên
 		Subtrator & 20~kHz & 19\,999,9986 & 20\,000,2 & 2\,105 & 31,7 & \(-42{,}8\)\\
 		Subtrator & 30~kHz & 29\,999,9979 & 30\,000,3 & 2\,100 & 17,0 & \(-17{,}2\)\\\bottomrule
 	\end{tabular}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{table}
 
 A Figura~\ref{fig:bancada_senos} mostra os senos medidos na saída, com o seno ajustado a cada captura. Até 1~kHz, a medida se sobrepõe ao seno ajustado; em 10~kHz, aparece a distorção nos cruzamentos por zero, discutida adiante. A amplitude ficou constante de 100~Hz a 10~kHz. Em 10~Hz, a amplitude menor, de 549~mV, vem do acoplamento AC do osciloscópio, cujo corte fica perto de 10~Hz, e não do gerador.
@@ -333,7 +333,7 @@ A Figura~\ref{fig:bancada_senos} mostra os senos medidos na saída, com o seno a
 	\caption{Senos medidos na saída da placa, com o seno ajustado a cada captura.}
 	\label{fig:bancada_senos}
 	\includegraphics[width=\textwidth]{./figuras/bancada_senos}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 A \acs{sinad}, que compara a fundamental com todo o restante (harmônicas, ruído e quantização), ficou entre 34,1 e 37,2~dB até 1~kHz, o que corresponde a um \ac{enob} de 5,4 a 5,9~bits. Esse valor é limitado pela própria medida. Na escala de 100~mV/div, o conversor de 8~bits do osciloscópio tem degraus de 4~mV, e o seu erro de quantização, somado ao do \acs{dac}, cujo \acs{lsb} vale 2,65~mV nesse ponto, já limita a \acs{sinad} a cerca de 45~dB; o restante vem de ruído e da ondulação de 10~MHz. Pelo mesmo motivo, a \acs{thd} medida, de \(-43\) a \(-50\)~dBc, não permite confirmar os \(-70{,}9\)~dBc da simulação, o que exigiria um instrumento de maior resolução.
@@ -346,7 +346,7 @@ A Figura~\ref{fig:bancada_formas} mostra as demais formas de onda em 100~Hz: a o
 	\caption{Demais formas de onda medidas na saída da placa, em 100~Hz.}
 	\label{fig:bancada_formas}
 	\includegraphics[width=\textwidth]{./figuras/bancada_formas}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \subsection{Espectro}
@@ -362,7 +362,7 @@ A Figura~\ref{fig:bancada_fft} mostra os espectros calculados pelo osciloscópio
 	\caption{Espectros da saída da placa calculados pelo osciloscópio: (a) seno de 100~Hz, até 2,5~kHz; (b) seno de 100~Hz, até 50~MHz; (c) seno de 10~kHz amostrado a 2,5~kS/s.}
 	\label{fig:bancada_fft}
 	\includegraphics[width=\textwidth]{./figuras/bancada_fft}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \subsection{Distorção no cruzamento por zero}
@@ -375,5 +375,5 @@ No mesmo seno de 10~kHz, a saída do subtrator segue o seno ajustado com desvio 
 	\caption{Um período do seno, com a amplitude normalizada, na saída e no subtrator.}
 	\label{fig:bancada_cruzamento}
 	\includegraphics[width=\textwidth]{./figuras/bancada_cruzamento}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}

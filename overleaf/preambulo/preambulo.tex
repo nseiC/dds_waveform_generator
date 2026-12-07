@@ -9,6 +9,9 @@
 	numbers=left, numberstyle=\tiny, xleftmargin=2em, framexleftmargin=2em, frame=tb,
 	showstringspaces=false, upquote=true}
 
+% Letra do ano (2018a, 2018b) também na lista de referências, e não só na citação
+\ExecuteBibliographyOptions{extradate}
+
 %-----------------------------------------------------------------
 % DEFINIÇÕES DO AUTOR
 %-----------------------------------------------------------------
@@ -19,6 +22,9 @@
 
 % Nomes de entidades, sinais e arquivos do projeto
 \newcommand{\cod}[1]{\texttt{#1}}
+
+% Fonte das figuras e tabelas feitas pelo autor, com o ano (guia de normalização da UTFPR)
+\newcommand{\fonteautoria}{\legend{Fonte~---~Autoria própria (2026).}}
 
 % Títulos das listas com inicial maiúscula só na primeira palavra, como a lista de siglas.
 % A classe ajusta \captionsbrazil, mas o idioma ativo é o brazilian, que tem os próprios nomes.
@@ -46,6 +52,58 @@
 % DEFINIÇÕES DE SIGLAS, ACRÔNIMOS E ABREVIATURAS
 %-----------------------------------------------------------------
 
+\DeclareAcronym{cordic}{%
+	short=CORDIC,%
+	long=Computador Digital de Rotação de Coordenadas,%
+	foreign=\eng{Coordinate Rotation Digital Computer}%
+}
+\DeclareAcronym{dr}{%
+	short=DR,%
+	long=Registrador de Dados,%
+	foreign=\eng{Data Register}%
+}
+\DeclareAcronym{ir}{%
+	short=IR,%
+	long=Registrador de Instrução,%
+	foreign=\eng{Instruction Register}%
+}
+\DeclareAcronym{led}{%
+	short=LED,%
+	long=Diodo Emissor de Luz,%
+	long-plural-form=Diodos Emissores de Luz,%
+	foreign-plural-form=\eng{Light-Emitting Diodes},%
+	foreign=\eng{Light-Emitting Diode}%
+}
+\DeclareAcronym{rtl}{%
+	short=RTL,%
+	long=Nível de Transferência entre Registradores,%
+	foreign=\eng{Register Transfer Level}%
+}
+\DeclareAcronym{spice}{%
+	short=SPICE,%
+	long=Programa de Simulação com Ênfase em Circuitos Integrados,%
+	foreign=\eng{Simulation Program with Integrated Circuit Emphasis}%
+}
+\DeclareAcronym{tck}{%
+	short=TCK,%
+	long=\eng{Clock} de Teste,%
+	foreign=\eng{Test Clock}%
+}
+\DeclareAcronym{tdi}{%
+	short=TDI,%
+	long=Entrada de Dados de Teste,%
+	foreign=\eng{Test Data Input}%
+}
+\DeclareAcronym{tdo}{%
+	short=TDO,%
+	long=Saída de Dados de Teste,%
+	foreign=\eng{Test Data Output}%
+}
+\DeclareAcronym{tms}{%
+	short=TMS,%
+	long=Seleção de Modo de Teste,%
+	foreign=\eng{Test Mode Select}%
+}
 \DeclareAcronym{csv}{%
 	short=CSV,%
 	long=Valores Separados por Vírgula,%

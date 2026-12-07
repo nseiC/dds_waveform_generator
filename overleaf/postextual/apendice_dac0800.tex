@@ -1,4 +1,4 @@
-A simulação da placa analógica (Seção~\ref{sec:spice}) usa um modelo comportamental do DAC0800 escrito pelo autor e mantido no repositório LTSpice-behavioral-IC-lib \cite{seifert2026spice}. Esse repositório reúne modelos SPICE de circuitos integrados e apoia o kit educacional de LTspice da \acs{utfpr}, câmpus Campo Mourão. O modelo não descreve os transistores do circuito integrado: cada bloco do diagrama da folha de dados \cite{ti2013} é reproduzido pelo seu comportamento nos terminais, com os valores típicos da tabela de características elétricas e das curvas. O objetivo é simular o conversor como parte de um circuito, com rapidez e boa convergência, sem perder as especificações que importam no projeto.
+A simulação da placa analógica (Seção~\ref{sec:spice}) usa um modelo comportamental do DAC0800 escrito pelo autor e mantido no repositório LTSpice-behavioral-IC-lib \cite{seifert2026spice}. Esse repositório reúne modelos SPICE de circuitos integrados e apoia o kit educacional de LTspice da \acs{utfpr}. O modelo não descreve os transistores do circuito integrado: cada bloco do diagrama da folha de dados \cite{ti2013} é reproduzido pelo seu comportamento nos terminais, com os valores típicos da tabela de características elétricas e das curvas. O objetivo é simular o conversor como parte de um circuito, com rapidez e boa convergência, sem perder as especificações que importam no projeto.
 
 \section{Estrutura do modelo}
 
@@ -8,7 +8,7 @@ O modelo é um único subcircuito, \cod{DAC0800}, com os 16 terminais na ordem d
 	\caption{Blocos do modelo comportamental do DAC0800.}
 	\label{fig:modelo_dac0800}
 	\includegraphics[width=\textwidth]{./figuras/modelo_dac0800}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{figure}
 
 \begin{description}
@@ -47,7 +47,7 @@ Os valores típicos da folha de dados são os padrões, e qualquer um pode ser a
 		\cod{VCMN} & 4,5~V & limite de conformidade e de modo comum acima de \(V^-\)\\
 		\cod{IBREF} & 1~\(\mu\)A & corrente de polarização que sai do pino 15\\\bottomrule
 	\end{tabular}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{table}
 
 \section{Uso na simulação deste trabalho}
@@ -73,7 +73,7 @@ O repositório de origem tem uma suíte de 34 verificações, executadas no simu
 		Faixa da corrente de saída & 2,10 e 4,18~mA & 2,1 e 4,2~mA\\
 		Correntes de alimentação, \(\pm15\)~V & 2,51 e 6,49~mA & 2,5 e 6,5~mA\\\bottomrule
 	\end{tabular}
-	\legend{Fonte~---~Autoria própria.}
+	\fonteautoria
 \end{table}
 
 \section{Limitações}
