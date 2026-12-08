@@ -414,7 +414,7 @@ def fig_phase_accumulator(W):
 
 def fig_out_mux(W):
     fig, ax = plt.subplots(figsize=(LARGURA, 2.6))
-    rows = [("sel", W["sel"], "bin"), ("q_sine", W["q_sine"], "hex"), ("q_saw", W["q_saw"], "hex"),
+    rows = [("sel", W["sel"], "bin"), ("q_sine", W["q_sine"], "hex"), ("q_saw (triangular)", W["q_saw"], "hex"),
             ("q_sinc", W["q_sinc"], "hex"), ("q_arb", W["q_arb"], "hex"), ("qout", W["qout"], "hex")]
     timing(ax, 0, 10e6, rows, "ns")
     salvar(fig, "tb_out_mux")
@@ -430,8 +430,8 @@ def fig_lut(W):
     pattern = np.array([round(128 + 120 * math.sin(2 * math.pi * 3 * a / 1024)) for a in range(1024)])
     tabelas = [read_mif("sine_1024x8.mif"), read_mif("triangle_1024x8.mif"), read_mif("sinc_1024x8.mif"),
                read_mif("ecg_1024x8.mif"), read_mif("sine_1024x8.mif"), pattern]
-    fig, axs = plt.subplots(3, 2, figsize=(LARGURA, 6.2), sharex=True, sharey=True,
-                            gridspec_kw={"hspace": 0.45, "wspace": 0.08})
+    fig, axs = plt.subplots(3, 2, figsize=(LARGURA, 6.9), sharex=True, sharey=True,
+                            gridspec_kw={"hspace": 0.62, "wspace": 0.08})
     for s, ax in enumerate(axs.flat):
         pts = []
         for k in range(1, n):
@@ -446,7 +446,8 @@ def fig_lut(W):
         eixo_codigo(ax)
         ax.set_xlim(0, 1023)
         ax.set_xticks([0, 256, 512, 768, 1023])
-    for ax in axs[-1]:
+    for ax in axs.flat:  # eixo x numerado em todos os painéis
+        ax.tick_params(labelbottom=True)
         ax.set_xlabel("endereço")
     for ax in axs[:, 1]:
         ax.set_ylabel("")
@@ -478,8 +479,8 @@ def fig_dds_core(W):
         ("(b) troca de 100 kHz para 262 kHz, sem salto de fase", fch[0] - 12e9, fch[0] + 18e9),
         ("(c) triangular, 7 919 Hz", sch[0], sch[0] + 200e9),
         ("(d) sinc, 7 919 Hz", sch[1], sch[1] + 200e9),
-        ("(e) arbitrária, ECG inicial, 100 kHz", sch[2], sch[2] + 20e9),
-        ("(f) dente de serra escrito na RAM, 100 kHz", sch[4], sch[4] + 20e9),
+        ("(e) arbitrária: ECG inicial, 100 kHz", sch[2], sch[2] + 20e9),
+        ("(f) arbitrária: dente de serra de teste escrito na RAM", sch[4], sch[4] + 20e9),
     ]
     fig, axs = plt.subplots(3, 2, figsize=(LARGURA, 6.4), sharey=True, gridspec_kw={"hspace": 0.6, "wspace": 0.08})
     for ax, (titulo, t0, t1) in zip(axs.flat, janelas):

@@ -2,7 +2,7 @@ Este apêndice reúne as telas do osciloscópio dos ensaios em bancada (Seção~
 
 \section{Saída da placa}
 
-As telas a seguir foram medidas na saída do seguidor de tensão (U1D), onde antes ficava o estágio classe AB. Nas medidas no domínio do tempo, o contador do canto inferior direito indica a frequência do sinal; na forma arbitrária, a tabela do \acs{ecg} tem dois batimentos por período, e o contador mede o dobro da frequência pedida.
+As telas a seguir foram medidas na saída do seguidor de tensão (U1D), onde antes ficava o estágio classe AB. Nas medidas no domínio do tempo, o contador do canto inferior direito indica a frequência do sinal; na forma arbitrária, a tabela do \acs{ecg} tem dois batimentos por período, e o contador mede o dobro da frequência pedida. Em duas das telas de \acs{fft}, a escala horizontal e a taxa de amostragem indicadas são valores nominais arredondados. A taxa real, dada na legenda, foi obtida do arquivo exportado, multiplicando o intervalo entre raias pelas 2048 amostras de cada \acs{fft}.
 
 \begin{figure}[!htbp]
 	\caption{Saída da placa: seno de 10~Hz (100~mV/div e 25~ms/div).}
@@ -54,7 +54,7 @@ As telas a seguir foram medidas na saída do seguidor de tensão (U1D), onde ant
 \end{figure}
 
 \begin{figure}[!htbp]
-	\caption{Saída da placa: espectro do seno de 100~Hz, até 2,5~kHz (10~dB/div e 250~Hz/div, amostragem de 5~kS/s).}
+	\caption{Saída da placa: espectro do seno de 100~Hz, até 2,5~kHz (10~dB/div e 250~Hz/div; a tela indica 5,00~kS/s, e a taxa real é de 5\,050,5~S/s).}
 	\label{fig:osc_ab_fft_pico_harmonico}
 	\includegraphics[width=0.7\textwidth]{./figuras/osc_ab_fft_pico_harmonico}
 	\fonteautoria
@@ -68,7 +68,7 @@ As telas a seguir foram medidas na saída do seguidor de tensão (U1D), onde ant
 \end{figure}
 
 \begin{figure}[!htbp]
-	\caption{Saída da placa: espectro do seno de 10~kHz amostrado abaixo da taxa de Nyquist (10~dB/div e 125~Hz/div, amostragem de 2,5~kS/s).}
+	\caption{Saída da placa: espectro do seno de 10~kHz amostrado abaixo da taxa de Nyquist, demonstração do \eng{aliasing} do osciloscópio (10~dB/div e 125~Hz/div; a tela indica 2,50~kS/s, e a taxa real é de 2\,525,25~S/s).}
 	\label{fig:osc_ab_fft_10kHz_subamostrado}
 	\includegraphics[width=0.7\textwidth]{./figuras/osc_ab_fft_10kHz_subamostrado}
 	\fonteautoria

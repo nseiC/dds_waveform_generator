@@ -14,7 +14,7 @@ Os mesmos dados estão no TCC, na seção "Ensaios em bancada" e no Apêndice C.
 | [`subtrator/`](subtrator) | Saída do amplificador de diferenças U1A, o conversor corrente-tensão logo após o DAC0800. |
 
 **Condições:**
-- **Osciloscópio:** Tektronix TBS1102B (100 MHz, 2 GS/s, 8 bits), em modo *sample* e com acoplamento AC. Cada captura tem 2500 pontos; as FFT têm 1024.
+- **Osciloscópio:** Tektronix TBS1102B (100 MHz, 2 GS/s, 8 bits), em modo *sample* e com acoplamento AC. Cada captura no tempo tem 2500 pontos. As FFT são calculadas pelo osciloscópio sobre 2048 amostras, com janela retangular, e exportadas como 1024 raias, de 0 à metade da taxa de amostragem, em dBV (dB em relação a 1 V eficaz). A taxa de amostragem real de cada FFT é o intervalo entre raias do CSV vezes 2048; a tela mostra o valor nominal arredondado.
 - **Placa:** sem o estágio classe AB, e com um capacitor de 460 pF em paralelo com R6 (realimentação do U1A), posto como teste para atenuar os picos de chaveamento do DAC. O polo fica em 346 kHz, sem efeito nas frequências medidas.
 - **Bit 2:** a linha do bit 2 do barramento, aberta no cabo junto ao JP5 (ver [Teste dos pesos dos bits](#teste-dos-pesos-dos-bits)), foi consertada antes destas medidas.
 - **Data:** o relógio do osciloscópio estava um dia adiantado; as telas mostram 6 de outubro.
@@ -38,9 +38,9 @@ Cada medida tem uma pasta com três arquivos de mesmo nome:
 | `AB/rampa_100Hz` | onda triangular de 100 Hz | 100 mV/div, 2,5 ms/div | `F0004` |
 | `AB/sinc_100Hz` | sinc de 100 Hz | 100 mV/div, 2,5 ms/div | `F0005` |
 | `AB/ecg_100Hz` | forma arbitrária com o ECG, 100 Hz (dois batimentos por período) | 100 mV/div, 2,5 ms/div | `F0006` (`ecg@100Hz`) |
-| `AB/fft_pico_harmonico` | FFT do seno de 100 Hz, até 2,5 kHz | 10 dB/div, 250 Hz/div | `F0007` (`FFT@pico_harmonico`) |
-| `AB/fft_aliasing` | FFT do seno de 100 Hz, até 50 MHz | 10 dB/div, 5 MHz/div | `F0008` (`FFT@aliasing`) |
-| `AB/fft_10kHz_subamostrado` | FFT do seno de 10 kHz amostrado a 2,5 kS/s | 10 dB/div, 125 Hz/div | `F0000` (`ALL0000`) |
+| `AB/fft_pico_harmonico` | FFT do seno de 100 Hz, até 2,5 kHz, a 5 050,5 S/s (a tela indica 5,00 kS/s) | 10 dB/div, 250 Hz/div (252,5 Hz/div no CSV) | `F0007` (`FFT@pico_harmonico`) |
+| `AB/fft_aliasing` | FFT do seno de 100 Hz, até 50 MHz, a 100 MS/s | 10 dB/div, 5 MHz/div | `F0008` (`FFT@aliasing`) |
+| `AB/fft_10kHz_subamostrado` | FFT do seno de 10 kHz amostrado a 2 525,25 S/s (a tela indica 2,50 kS/s) | 10 dB/div, 125 Hz/div (126,3 Hz/div no CSV) | `F0000` (`ALL0000`) |
 | `subtrator/seno_10kHz` | seno de 10 kHz | 500 mV/div, 50 µs/div | `F0001` (`ALL0001`) |
 | `subtrator/seno_20kHz` | seno de 20 kHz | 500 mV/div, 25 µs/div | `F0002` (`ALL0002`) |
 | `subtrator/seno_30kHz` | seno de 30 kHz | 500 mV/div, 25 µs/div | `F0003` (`ALL0003`) |
@@ -78,12 +78,12 @@ As duas FFT renomeadas foram identificadas pelo conteúdo. A `FFT@pico_harmonico
 | Subtrator | 30 kHz | 29 999,9979 | 30 000,3 | 2 100 | 17,0 | −17,2 |
 
 - **Frequência gerada:** é M·f<sub>clk</sub>/2³², com a palavra de sintonia M que o FPGA calcula.
-- **Frequência:** todas as medidas ficaram entre 0,7 e 12 ppm acima da gerada, a maioria com cerca de 10 ppm. Esse desvio comum é a diferença entre o oscilador de 50 MHz da DE2-115 e a base de tempo do osciloscópio. A conversão Hz → FTW não acrescenta erro mensurável. Em 10 Hz, o ajuste de seno deu 9,99779 Hz, contra os 9,99775 Hz previstos: o truncamento da FTW (até 2,33 mHz) aparece nessa frequência.
+- **Frequência:** todas as medidas ficaram entre 0,7 e 12 ppm acima da gerada. De 1 a 30 kHz, a resolução do contador (seis dígitos) é de 3 a 10 ppm, da ordem do próprio desvio. Em 100 Hz, a resolução é de 1 ppm, mas, com a mesma FTW, o seno, a onda triangular e a sinc ficaram 9,7, 0,7 e 8,7 ppm acima da gerada. Como o oscilador de 50 MHz da DE2-115 e a base de tempo do osciloscópio não foram medidos à parte, os dados não permitem atribuir o desvio a um ou a outro; mostram que a conversão Hz → FTW não acrescenta erro maior que cerca de 12 ppm, dentro da exatidão típica de ±51 ppm do contador do TBS1102B. Em 10 Hz, o ajuste de seno deu 9,99779 Hz, contra os 9,99775 Hz previstos: o truncamento da FTW (até 2,33 mHz) aparece nessa frequência.
 - **SINAD e THD:** foram calculados a partir do CSV, ajustando a fundamental e as harmônicas até a 15ª. Até 1 kHz, a SINAD de 34 a 37 dB (ENOB de 5,4 a 5,9 bits) é limitada pelo próprio osciloscópio: a 100 mV/div, o ADC de 8 bits tem degraus de 4 mV, e isso já limita a medida a cerca de 45 dB. Os −70,9 dBc da [simulação](../README.md#resultados) ficam fora do alcance desse instrumento.
 - **Amplitude:** em 10 Hz, a amplitude menor vem do acoplamento AC do osciloscópio, com corte perto de 10 Hz. No subtrator, 2,1 V<sub>pp</sub> é cerca de metade dos 3,97 V<sub>pp</sub> calculados. R1 e R2 são de 5 kΩ, então I<sub>REF</sub> = 2 mA.
 - **Distorção nos cruzamentos por zero:** em 10 kHz, a saída se afasta do seno perto de cada passagem pelo código 128, com desvios de até 92 LSB, e a THD vai a −17,3 dBc. No subtrator, o mesmo seno de 10 kHz está limpo (desvio médio abaixo de 1 LSB, THD de −46,8 dBc). O subtrator mostra outra distorção só em 30 kHz, perto do vale do seno.
-- **Espectro até 50 MHz:** nenhum espúrio passou de −45,6 dBc (em 1,46 MHz), perto do piso do osciloscópio.
-- **FFT a 2,5 kS/s:** o seno de 10 kHz aparece dobrado em 101 Hz, \|10 000 − 4 × 2 525\|. As harmônicas da distorção aparecem em 303, 505 e 606 Hz e acima. É *aliasing* do próprio osciloscópio.
+- **Espectro até 50 MHz:** a 100 MS/s, a janela de 2048 amostras dura 20,48 µs (0,2 % do período de 100 Hz), e a raia de 0 Hz guarda o valor do seno durante a janela, e não a fundamental. Em relação à fundamental (−12,5 dBV, da amplitude ajustada na captura `seno_100Hz`), as maiores componentes estão em 1,46 MHz (−45,3 dBc) e 10,30 MHz (−45,7 dBc), de origem não identificada, cerca de 23 dB acima do limite inferior da tela (−68,5 dBc). As duas raias mais próximas de f<sub>clk</sub> = 10 MHz (9,96 e 10,01 MHz) ficam nesse limite: as imagens em f<sub>clk</sub> ± f<sub>out</sub> não aparecem com esse instrumento.
+- **FFT a 2,5 kS/s nominais:** a taxa real é de 2 525,25 S/s (intervalo de 1,233 Hz entre raias × 2048). O seno de 10 kHz (10 000,1 Hz no contador) aparece rebatido em \|10 000,1 − 4 × 2 525,25\| ≈ 100,9 Hz, na raia de 101,1 Hz, e a harmônica k aparece em cerca de k × 100,9 Hz: a 3ª, a 5ª e a 6ª têm picos em 302, 504 e 605 Hz. É *aliasing* do próprio osciloscópio.
 
 O script [`docs/gerar_figuras_tcc.py`](../../docs/gerar_figuras_tcc.py) lê estes CSV, imprime a
 tabela acima e desenha as figuras de bancada do TCC (`bancada_*.pdf`).
@@ -127,11 +127,11 @@ tabela acima e desenha as figuras de bancada do TCC (`bancada_*.pdf`).
   </tr>
   <tr>
     <td><img src="AB/fft_aliasing/fft_aliasing.png" alt="FFT do seno de 100 Hz até 50 MHz"></td>
-    <td><img src="AB/fft_10kHz_subamostrado/fft_10kHz_subamostrado.png" alt="FFT do seno de 10 kHz amostrado a 2,5 kS/s"></td>
+    <td><img src="AB/fft_10kHz_subamostrado/fft_10kHz_subamostrado.png" alt="FFT do seno de 10 kHz amostrado a 2 525 S/s"></td>
   </tr>
   <tr>
     <td align="center"><sub>FFT do seno de 100 Hz, até 50 MHz</sub></td>
-    <td align="center"><sub>FFT do seno de 10 kHz a 2,5 kS/s: aliasing do osciloscópio</sub></td>
+    <td align="center"><sub>FFT do seno de 10 kHz a 2 525 S/s (2,50 kS/s na tela): aliasing do osciloscópio</sub></td>
   </tr>
 </table>
 

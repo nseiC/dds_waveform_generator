@@ -1,17 +1,17 @@
 \chapter{Fundamentação teórica}\label{cap:teoria}
 
-Neste capítulo são apresentados os conceitos em que o trabalho se apoia: o princípio da síntese digital direta e suas fontes de erro; os dispositivos lógicos programáveis, a linguagem \ac{vhdl} e o acesso por \ac{jtag}; e os circuitos analógicos que convertem as amostras digitais em tensão.
+Este capítulo apresenta os conceitos em que o trabalho se apoia. A Seção~\ref{sec:dds} trata do princípio da síntese digital direta e de suas fontes de erro; a Seção~\ref{sec:fpga}, dos dispositivos lógicos programáveis, da linguagem \ac{vhdl} e do acesso por \ac{jtag}; e a Seção~\ref{sec:analogicos}, dos circuitos analógicos que convertem as amostras digitais em tensão. Em seguida, a Seção~\ref{sec:medicao} define as grandezas usadas para medir a frequência e a qualidade espectral do sinal gerado, e a Seção~\ref{sec:correlatos} apresenta trabalhos correlatos.
 
-\section{Síntese digital direta}
+\section{Síntese digital direta}\label{sec:dds}
 
-A \ac{dds} gera um sinal periódico a partir de um \eng{clock} de referência de frequência fixa, \(f_{clk}\). A arquitetura clássica, mostrada na Figura~\ref{fig:dds_blocos}, tem quatro blocos: um acumulador de fase, que avança um passo a cada \eng{clock}; um truncamento, que aproveita apenas a parte mais significativa da fase; uma \ac{lut}, que converte a fase em amplitude; e um \ac{dac} seguido de um filtro passa-baixas, que reconstroem o sinal analógico \cites{tierney1971,ad1999,vankka2001}. A arquitetura é descrita por quatro parâmetros, usados em todo o texto:
+A \ac{dds} gera um sinal periódico a partir de um \eng{clock} de referência de frequência fixa, \(f_{clk}\). A arquitetura clássica, mostrada na Figura~\ref{fig:dds_blocos}, tem cinco blocos: um acumulador de fase, que avança um passo a cada \eng{clock}; um truncamento, que aproveita apenas a parte mais significativa da fase; uma \ac{lut}, que converte a fase em amplitude; um \ac{dac}, que converte as amostras em tensão ou corrente; e um filtro passa-baixas, que reconstrói o sinal analógico \cites{tierney1971,ad1999,vankka2001}. A arquitetura é descrita por quatro parâmetros, usados em todo o texto:
 \begin{description}
 	\item[\(N\)] --- número de bits do acumulador de fase. A fase pode assumir \(2^N\) valores, que correspondem a uma volta completa;
 	\item[\(M\)] --- palavra de sintonia: o número inteiro, de 0 a \(2^N - 1\), somado à fase a cada \eng{clock};
 	\item[\(P\)] --- número de bits de endereço da tabela, ou seja, quantos bits mais significativos da fase são aproveitados. A tabela guarda \(2^P\) amostras de um período;
 	\item[\(D\)] --- número de bits de cada amostra da tabela, que é também a resolução do \ac{dac}.
 \end{description}
-Assim, \(N\), \(P\) e \(D\) são números de bits, e não de amostras. Neste trabalho, \(N = 32\), \(P = 10\) e \(D = 8\): a fase tem \(2^{32}\) valores, a tabela tem \(2^{10} = 1024\) amostras e cada amostra tem 8~bits.
+Assim, \(N\), \(P\) e \(D\) são números de bits, e não de amostras. Neste trabalho, \(N = 32\), \(P = 10\) e \(D = 8\). Desse modo, a fase tem \(2^{32}\) valores, a tabela tem \(2^{10} = 1024\) amostras e cada amostra tem 8~bits. O valor de \(D\) é a resolução do DAC0800, o conversor da placa analógica. Com \(N = 32\), o passo de frequência dado pela Equação~(\ref{eq:resolucao}) fica cerca de 430 vezes menor que o passo de 1~Hz do comando. Já \(P = 10\) põe cada espúrio de truncamento da Equação~(\ref{eq:sfdr}) cerca de 10~dB abaixo da potência total do erro de quantização de 8~bits, dada pela Equação~(\ref{eq:snr}). A Seção~\ref{sec:especificacoes} discute essas escolhas.
 
 \begin{figure}
 	\caption{Arquitetura clássica de um sintetizador digital direto e o sinal em cada ponto.}
@@ -20,24 +20,27 @@ Assim, \(N\), \(P\) e \(D\) são números de bits, e não de amostras. Neste tra
 	\fonteautoria
 \end{figure}
 
-\subsection{Acumulador de fase}
+\subsection{Acumulador de fase}\label{sec:acumulador}
 
-O acumulador de fase é um somador de \(N\)~bits cuja saída é registrada e realimentada. A cada borda do \eng{clock}, ele soma ao valor atual a palavra de sintonia \(M\), também chamada de \ac{ftw}:
+O acumulador de fase é um somador de \(N\)~bits cuja saída é registrada e realimentada. A cada borda do \eng{clock}, ele soma ao valor atual a palavra de sintonia \(M\), também chamada de \ac{ftw} \cites{tierney1971,vankka2001}:
 \begin{equation}\label{eq:acumulador}
-	\phi[k] = \left(\phi[k-1] + M\right) \bmod 2^{N}.
+	\phi[k] = \left(\phi[k-1] + M\right) \bmod 2^{N},
 \end{equation}
-O valor \(\phi[k]\) representa a fase do sinal: os \(2^N\) estados do registrador correspondem a uma volta completa, de 0 a \(2\pi\). O estouro natural do somador, que descarta o vai-um, realiza a operação módulo sem nenhuma lógica adicional. Como a fase avança \(M\) estados por \eng{clock}, uma volta leva \(2^N/M\) \eng{clocks}, e a frequência de saída é
+em que \(k\) é o índice inteiro do ciclo de \eng{clock}; \(\phi[k]\) é a fase acumulada após o \(k\)-ésimo ciclo, um inteiro de 0 a \(2^N - 1\); \(M\) é a palavra de sintonia; \(N\) é o número de bits do acumulador; e \(\bmod 2^{N}\) indica o resto da divisão por \(2^N\). Assim, os \(2^N\) estados do registrador correspondem a uma volta completa da fase, de 0 a \(2\pi\)~rad, e o estouro natural do somador, que descarta o vai-um, realiza a operação módulo sem nenhuma lógica adicional. Como a fase avança \(M\) estados por \eng{clock}, uma volta leva \(2^N/M\) \eng{clocks}, e a frequência de saída é \cites{ad1999,kester2008}
 \begin{equation}\label{eq:fout}
-	f_{out} = \frac{M \cdot f_{clk}}{2^{N}}.
+	f_{out} = \frac{M \cdot f_{clk}}{2^{N}},
 \end{equation}
+em que \(f_{out}\) é a frequência do sinal gerado, \(f_{clk}\) é a frequência do \eng{clock} de referência, e \(M\) e \(N\) são os mesmos da Equação~(\ref{eq:acumulador}).
 
 A menor variação de frequência possível, a resolução do gerador, corresponde a \(M = 1\):
 \begin{equation}\label{eq:resolucao}
-	\Delta f = \frac{f_{clk}}{2^{N}}.
+	\Delta f = \frac{f_{clk}}{2^{N}},
 \end{equation}
-Com \(N = 32\) e \(f_{clk} = 10\)~MHz, \(\Delta f \approx 2{,}33\)~mHz. Essa resolução fina com um \eng{clock} fixo é a principal vantagem da \ac{dds} sobre as técnicas baseadas em \ac{pll} \cite{goldberg1999}.
+em que \(\Delta f\) é a resolução de frequência, isto é, a variação de \(f_{out}\) quando \(M\) muda de uma unidade, e \(f_{clk}\) e \(N\) são os mesmos da Equação~(\ref{eq:fout}). Com \(N = 32\) e \(f_{clk} = 10\)~MHz, \(\Delta f = 10^7/2^{32} \approx 2{,}33\)~mHz. Essa resolução fina com um \eng{clock} fixo é a principal vantagem da \ac{dds} sobre as técnicas baseadas em \ac{pll} \cite{goldberg1999}. No entanto, \(\Delta f\) é uma resolução nominal, ou seja, o menor passo de frequência que a aritmética do acumulador representa, e não a exatidão absoluta do gerador. Pela Equação~(\ref{eq:fout}), um erro relativo em \(f_{clk}\) aparece igual em \(f_{out}\). Neste trabalho, o \eng{clock} de 10~MHz é obtido do oscilador de 50~MHz da DE2-115 por um \ac{pll}; um desvio de 10~ppm nesse oscilador, por exemplo, desloca uma saída de 100~kHz em 1~Hz, valor muito maior que \(\Delta f\).
 
-A Figura~\ref{fig:roda_fase} ilustra o acumulador como uma roda: com \(N = 8\), a roda tem 256 estados, divididos em 16 setores, um para cada endereço de uma tabela com \(P = 4\); o ponteiro avança \(M = 40\) estados a cada \eng{clock}. Como 256 não é múltiplo de 40, uma volta leva 6,4 \eng{clocks}, e as amostras caem em posições diferentes a cada período; ainda assim, o período médio é exatamente o dado pela Equação~(\ref{eq:fout}). Quando \(M\) muda, o acumulador continua a partir da fase em que estava, de modo que a troca de frequência não produz salto de fase. Pelo teorema da amostragem, o passo deve satisfazer \(M < 2^{N-1}\), ou seja, \(f_{out} < f_{clk}/2\); acima disso, o sinal amostrado aparece com frequência \(f_{clk} - f_{out}\), fenômeno conhecido como \eng{aliasing} \cite{oppenheim2010}.
+A Figura~\ref{fig:roda_fase} ilustra o acumulador como uma roda. Com \(N = 8\), a roda tem 256 estados, divididos em 16 setores, um para cada endereço de uma tabela com \(P = 4\), e o ponteiro avança \(M = 40\) estados a cada \eng{clock}. Uma volta leva, em média, \(256/40 = 6{,}4\) \eng{clocks}. Como 256 não é múltiplo de 40, as amostras caem em posições diferentes a cada volta, e a sequência de estados só volta ao ponto inicial após 32 \eng{clocks}, quando se completam cinco voltas, pois o mínimo múltiplo comum de 256 e 40 é \(1\,280 = 32 \times 40 = 5 \times 256\). Ainda assim, o período médio é exatamente o dado pela Equação~(\ref{eq:fout}). Além disso, quando \(M\) muda, o acumulador continua a partir da fase em que estava, de modo que a troca de frequência não produz salto de fase.
+
+Pelo teorema da amostragem, o passo deve satisfazer \(M < 2^{N-1}\), ou seja, \(f_{out} < f_{clk}/2\). Acima desse limite, a senoide programada aparece rebatida na faixa de 0 a \(f_{clk}/2\), na frequência \(|f_{out} - i\,f_{clk}|\), com \(i\) o inteiro que leva o resultado a essa faixa; para \(f_{clk}/2 < f_{out} < f_{clk}\), por exemplo, ela aparece em \(f_{clk} - f_{out}\). Esse fenômeno é conhecido como \eng{aliasing}, ou rebatimento \cite{oppenheim2010}. Nas formas não senoidais, como a onda triangular, as harmônicas acima de \(f_{clk}/2\) também são rebatidas, mesmo quando a fundamental fica abaixo desse limite.
 
 \begin{figure}
 	\caption{Roda de fase de um acumulador de 8~bits (\(N = 8\)) com \(M = 40\) e tabela de 16 posições (\(P = 4\)): à esquerda, as primeiras posições do ponteiro; à direita, as amostras resultantes.}
@@ -52,41 +55,42 @@ A conversão de fase em amplitude é feita por uma tabela que guarda um período
 \begin{equation}\label{eq:lut_seno}
 	x[n] = \operatorname{round}\!\left(2^{D-1} + \left(2^{D-1}-1\right)\sin\frac{2\pi n}{2^{P}}\right),
 \end{equation}
-de forma que o zero do sinal corresponde ao código \(2^{D-1}\). Como a tabela pode conter qualquer sequência, a mesma arquitetura gera rampas, pulsos ou formas arbitrárias. Para senoides, há técnicas que reduzem o tamanho da tabela explorando a simetria do seno, guardando apenas um quarto de período, ou que substituem a tabela por aproximações polinomiais ou pelo algoritmo \ac{cordic} \cite{vankka2001}. Neste trabalho a tabela completa é usada, pois a memória do \ac{fpga} é suficiente e a mesma estrutura atende às formas arbitrárias.
+em que \(n = 0, 1, \ldots, 2^P - 1\) é o endereço da tabela; \(x[n]\) é o código de \(D\)~bits guardado nesse endereço; \(\operatorname{round}(\cdot)\) arredonda para o inteiro mais próximo; \(2^{D-1}\) é o código que representa o zero do sinal; e \(2^{D-1} - 1\) é a amplitude de pico, em códigos, escolhida para que \(x[n]\) fique entre 1 e \(2^D - 1\) sem ultrapassar a escala. Para \(D = 8\) e \(P = 10\), \(x[n] = \operatorname{round}\left(128 + 127\sin(2\pi n/1024)\right)\), com códigos de 1 a 255. Como a tabela pode conter qualquer sequência, a mesma arquitetura gera ondas triangulares, pulsos ou formas arbitrárias. Para senoides, há técnicas que reduzem o tamanho da tabela explorando a simetria do seno, guardando apenas um quarto de período, ou que substituem a tabela por aproximações polinomiais ou pelo algoritmo \ac{cordic} \cite{vankka2001}. Neste trabalho a tabela completa é usada, pois a memória do \ac{fpga} é suficiente e a mesma estrutura atende às formas arbitrárias.
 
-A amostra de \(D\)~bits introduz um erro de quantização de amplitude. Para uma senoide de escala completa, considerando o erro como ruído uniforme, a \ac{snr} máxima é \cite{kester2005}
+A amostra de \(D\)~bits introduz um erro de quantização de amplitude. Para uma senoide de escala completa, considerando o erro como ruído uniforme e não correlacionado com o sinal, a \ac{snr} máxima é \cite{kester2005}
 \begin{equation}\label{eq:snr}
 	\mathrm{SNR} \approx 6{,}02\,D + 1{,}76~\text{dB},
 \end{equation}
-que resulta em cerca de 50~dB para \(D = 8\).
+em que \(\mathrm{SNR}\) é a razão, em decibéis, entre a potência da senoide e a do erro de quantização, e \(D\) é o número de bits. As duas parcelas vêm da razão entre a potência da senoide de escala completa, \((2^D q)^2/8\), e a de um erro distribuído uniformemente entre \(-q/2\) e \(+q/2\), \(q^2/12\), em que \(q\) é o degrau de um \ac{lsb}. Essa razão vale \(2^{2D} \cdot 3/2\); em decibéis, o fator \(2^{2D}\), ligado aos \(2^D\) níveis do conversor, dá \(20\log_{10}2^D = 6{,}02\,D\), e o fator \(3/2\) dá \(10\log_{10}(3/2) = 1{,}76\)~dB. Para \(D = 8\), a equação dá \(6{,}02 \times 8 + 1{,}76 \approx 49{,}9\)~dB.
+
+Esse modelo é uma aproximação. Em uma \ac{dds}, o erro de quantização fica gravado na própria tabela, e a sequência de amostras é periódica; por isso, o erro aparece como componentes discretas, e não como ruído espalhado. Quando \(f_{clk}/f_{out}\) é inteiro, as amostras se repetem a cada período do sinal, e todo o erro se concentra em harmônicas de \(f_{out}\). Quando a sequência só se repete após muitos períodos, as componentes ficam numerosas e próximas, e o erro se aproxima do ruído suposto pela Equação~(\ref{eq:snr}) \cites{kester2005,vankka2001}. No tempo, o erro aparece como desvios de até meio \acs{lsb} entre cada amostra e a senoide ideal; na frequência, como piso de ruído, harmônicas e espúrios. O filtro de reconstrução atenua as componentes acima da banda passante, mas não remove a parte do erro que cai dentro da banda útil. Neste trabalho, os 49,9~dB da Equação~(\ref{eq:snr}) são o limite imposto pelos 8~bits e a referência para a \ac{sinad} e o \ac{enob}, definidos na Seção~\ref{sec:medicao} e medidos em bancada (Seção~\ref{sec:bancada}).
 
 \subsection{Truncamento de fase e espúrios}
 
-Endereçar a tabela com todos os \(N\)~bits da fase exigiria uma tabela de \(2^{N}\) amostras, o que é inviável: com \(N = 32\), seriam mais de quatro bilhões de amostras. Por isso, apenas os \(P\)~bits mais significativos da fase endereçam a tabela de \(2^P\) amostras, e os \(N-P\) bits menos significativos não são usados no endereço. Os bits descartados continuam acumulando, de modo que a frequência média permanece correta, mas a fase usada para endereçar a tabela tem um erro periódico. Esse erro modula a fase do sinal de saída e aparece no espectro como componentes espúrias discretas. No pior caso, a \ac{sfdr}, distância entre a portadora e o maior espúrio, é aproximadamente \cites{nicholas1987,vankka2001}
+Endereçar a tabela com todos os \(N\)~bits da fase exigiria uma tabela de \(2^{N}\) amostras, o que é inviável: com \(N = 32\), seriam mais de quatro bilhões de amostras. Por isso, apenas os \(P\)~bits mais significativos da fase endereçam a tabela de \(2^P\) amostras, e os \(N-P\) bits menos significativos não são usados no endereço. Os bits descartados continuam acumulando, de modo que a frequência média permanece correta, mas a fase usada para endereçar a tabela tem um erro periódico. Esse erro modula a fase do sinal de saída e aparece no espectro como componentes espúrias discretas. No pior caso, a \ac{sfdr}, razão entre a potência da portadora e a do maior espúrio, é aproximadamente \cites{nicholas1987,vankka2001}
 \begin{equation}\label{eq:sfdr}
-	\mathrm{SFDR} \approx 6{,}02\,P~\text{dBc}.
+	\mathrm{SFDR} \approx 6{,}02\,P~\text{dBc},
 \end{equation}
+em que \(\mathrm{SFDR}\) é essa razão, em decibéis; \(P\) é o número de bits de endereço da tabela; e dBc indica decibéis relativos à portadora, isto é, à componente desejada em \(f_{out}\). A Equação~(\ref{eq:sfdr}) é o pior caso do truncamento. Quando \(M\) é múltiplo de \(2^{N-P}\), os bits descartados não mudam, e esses espúrios não aparecem \cite{nicholas1987}. Além disso, a equação trata apenas do truncamento e das amostras digitais. O erro de quantização da Equação~(\ref{eq:snr}) acrescenta as suas próprias componentes, e a cadeia analógica acrescenta as dela. Neste trabalho, a Equação~(\ref{eq:sfdr}) orientou a escolha de \(P = 10\), que dá 60,2~dBc, no lugar da tabela de 256 posições do código legado, que dá 48,2~dBc (Seção~\ref{sec:especificacoes}).
 
-A Figura~\ref{fig:espectros}(a) mostra o espectro das amostras de um \ac{dds} com \(N = 32\), \(P = 10\) e \(D = 8\), os parâmetros deste trabalho, obtido por simulação numérica com \ac{fft} de \(2^{16}\) pontos. A frequência simulada, 1,234567~MHz, não completa um número inteiro de períodos nos \(2^{16}\) pontos, e por isso a \ac{fft} precisa de uma janela que limite o espalhamento da portadora pelo espectro. Foi usada a janela de Blackman, cujo maior lobo lateral fica 58~dB abaixo do principal e cujos lobos decaem 18~dB por oitava \cite{harris1978}: longe da portadora, o espalhamento fica bem abaixo dos espúrios de cerca de \(-60\)~dBc. Com a janela retangular, cujos lobos laterais começam em \(-13\)~dB e decaem 6~dB por oitava, o espalhamento encobriria esses espúrios. O maior espúrio fica 60,1~dB abaixo da portadora, em acordo com a Equação~(\ref{eq:sfdr}), que prevê 60,2~dB para \(P = 10\). O piso de ruído, abaixo dos espúrios, vem da quantização de amplitude.
+\subsection{Conversão digital-analógica e reconstrução}\label{sec:reconstrucao}
+
+O \ac{dac} mantém cada amostra na saída durante um período de \eng{clock}, comportando-se como um \ac{zoh}. O sinal resultante é uma escada, cujo espectro contém, além da componente em \(f_{out}\), imagens em \(i\,f_{clk} \pm f_{out}\), para todo inteiro \(i \geq 1\). Todas as componentes são ponderadas pela resposta do retentor \cites{kester2005,oppenheim2010}:
+\begin{equation}\label{eq:zoh}
+	\left|H_{\mathrm{ZOH}}(f)\right| = \left|\frac{\sin(\pi f/f_{clk})}{\pi f/f_{clk}}\right|,
+\end{equation}
+em que \(H_{\mathrm{ZOH}}(f)\) é a resposta em frequência do retentor de ordem zero, \(f\) é a frequência da componente considerada e \(f_{clk}\) é a taxa com que o \ac{dac} recebe amostras novas. A resposta tem zeros nos múltiplos inteiros de \(f_{clk}\), e a própria componente desejada é atenuada à medida que se aproxima de \(f_{clk}/2\). Em \(f_{out} = f_{clk}/2\), \(|H_{\mathrm{ZOH}}| = 2/\pi\), uma perda de 3,9~dB; para frequências bem abaixo de \(f_{clk}\), a atenuação é desprezível. Neste trabalho, a Equação~(\ref{eq:zoh}) dá o nível das imagens em torno de \(f_{clk}\) e, com isso, a atenuação que o filtro de reconstrução da placa analógica precisa acrescentar (Seção~\ref{sec:placa_analogica}).
+
+O filtro de reconstrução é um passa-baixas que deixa passar \(f_{out}\) e atenua as imagens. Quanto mais próximo \(f_{out}\) estiver de \(f_{clk}/2\), mais próxima a primeira imagem, em \(f_{clk} - f_{out}\), fica da banda útil, e mais seletivo o filtro precisa ser. A Figura~\ref{fig:zoh_filtro} mostra esse efeito para \(f_{clk} = 10\)~MHz e \(f_{out} = 262\,143\)~Hz, a maior frequência de comando do gerador. Na saída do \ac{dac}, as imagens em \(f_{clk} \pm f_{out}\) já aparecem atenuadas pela envoltória da Equação~(\ref{eq:zoh}), e cada um dos dois filtros de segunda ordem da figura, o da simulação e o da placa montada, as atenua ainda mais. Os requisitos de um filtro de reconstrução são apresentados na Seção~\ref{sec:sallen_key}.
 
 \begin{figure}
-	\caption{(a) Espectro das amostras de um \acs{dds} com \(N = 32\), \(P = 10\) e \(D = 8\), obtido por simulação numérica; (b) saída de um \acs{dac} com retenção de ordem zero: imagens em torno dos múltiplos de \(f_{clk}\), envoltória sinc e efeito do filtro de reconstrução usado neste trabalho.}
-	\label{fig:espectros}
-	\includegraphics[width=\textwidth]{./figuras/espectros}
+	\caption{Raias de uma senoide de 262\,143~Hz na saída de um \acs{dac} com retenção de ordem zero e \(f_{clk} = 10\)~MHz, envoltória sinc e efeito dos filtros de reconstrução de segunda ordem da simulação e da placa montada.}
+	\label{fig:zoh_filtro}
+	\includegraphics[width=\textwidth]{./figuras/zoh_filtro}
 	\fonteautoria
 \end{figure}
 
-\subsection{Conversão digital-analógica e reconstrução}
-
-O \ac{dac} mantém cada amostra na saída durante um período de \eng{clock}, comportando-se como um \ac{zoh}. O sinal resultante é uma escada, cujo espectro contém, além da componente em \(f_{out}\), imagens em \(k f_{clk} \pm f_{out}\), para todo inteiro \(k \geq 1\). Todas as componentes são ponderadas pela resposta do retentor \cites{kester2005,oppenheim2010}:
-\begin{equation}\label{eq:zoh}
-	\left|H_{\mathrm{ZOH}}(f)\right| = \left|\frac{\sin(\pi f/f_{clk})}{\pi f/f_{clk}}\right|.
-\end{equation}
-A Equação~(\ref{eq:zoh}) mostra que a própria componente desejada é atenuada à medida que se aproxima de \(f_{clk}/2\): em \(f_{out} = f_{clk}/2\), a perda é de 3,9~dB. Para frequências bem abaixo de \(f_{clk}\), a atenuação é desprezível.
-
-O filtro de reconstrução é um passa-baixas que deixa passar \(f_{out}\) e atenua as imagens. Quanto mais próximo \(f_{out}\) estiver de \(f_{clk}/2\), mais próxima a primeira imagem fica da banda útil e mais seletivo o filtro precisa ser. A Figura~\ref{fig:espectros}(b) mostra esse efeito para \(f_{out} = 1\)~MHz e \(f_{clk} = 10\)~MHz, com o filtro de segunda ordem usado neste trabalho.
-
-\section{Dispositivos lógicos programáveis}
+\section{Dispositivos lógicos programáveis}\label{sec:fpga}
 
 \subsection{FPGA e a família Cyclone IV E}
 
@@ -114,7 +118,7 @@ Quando um sinal muda próximo à borda do \eng{clock} de um \eng{flip-flop}, vio
 
 Um barramento de vários bits não pode ser sincronizado bit a bit, pois cada bit pode ser capturado em uma borda diferente, resultando em uma palavra que nunca existiu. Uma técnica segura é manter os dados parados no domínio de origem e sinalizar a novidade por um único bit, que muda de nível a cada transferência (\eng{toggle}). Apenas esse bit passa pelo sincronizador; quando sua mudança é detectada no destino, os dados já estão estáveis e podem ser copiados \cites{cummings2008,ginosar2011}.
 
-\section{Circuitos analógicos de saída}
+\section{Circuitos analógicos de saída}\label{sec:analogicos}
 
 \subsection{O conversor DAC0800}
 
@@ -122,16 +126,104 @@ O DAC0800 é um conversor digital-analógico multiplicador de 8~bits com saídas
 \begin{equation}\label{eq:dac0800}
 	I_{REF} = \frac{V_{REF}}{R_{REF}}, \qquad I_{OUT} = I_{REF}\,\frac{n}{256}, \qquad I_{OUT} + \overline{I_{OUT}} = I_{FS} = I_{REF}\,\frac{255}{256},
 \end{equation}
-em que \(n\) é o código de entrada. O tempo de acomodação típico é de 100~ns, e o limiar das entradas lógicas é ajustável por um pino, o que permite a ligação direta com lógica de 3,3~V. O conversor não tem registrador de entrada: a saída acompanha os bits da entrada a todo instante.
+em que \(V_{REF}\) é a tensão de referência; \(R_{REF}\) é o resistor que define \(I_{REF}\); \(n\) é o código de entrada, de 0 a 255; e \(I_{FS}\) é a corrente de escala completa, a soma das duas saídas, que não depende do código. O tempo de acomodação típico é de 100~ns, e o limiar das entradas lógicas é ajustável por um pino, o que permite a ligação direta com lógica de 3,3~V. O conversor não tem registrador de entrada: a saída acompanha os bits da entrada a todo instante.
 
 \subsection{Conversão corrente-tensão}
 
 A corrente do \ac{dac} é convertida em tensão por amplificadores operacionais. Com um amplificador de diferenças, as duas saídas complementares podem ser aproveitadas: a tensão de saída é proporcional a \(I_{OUT} - \overline{I_{OUT}}\), o que dobra a excursão em relação ao uso de uma só saída e produz um sinal simétrico em torno de zero \cites{ti2013,sedra2015}.
 
-\subsection{Filtro Sallen-Key}
+\subsection{Filtro de reconstrução Sallen-Key}\label{sec:sallen_key}
 
-O filtro Sallen-Key é uma topologia ativa de segunda ordem com um único amplificador \cite{sallen1955}. Na versão passa-baixas de ganho unitário, com resistores \(R_1\) e \(R_2\) em série na entrada e capacitores \(C_1\), na realimentação, e \(C_2\), para o terra, a frequência natural e o fator de qualidade são \cite{sedra2015}
+O projeto de um filtro de reconstrução parte de quatro números \cite{sedra2015}. O primeiro é a borda da banda passante, \(f_p\), que deve chegar à maior frequência de saída do gerador; o segundo, a atenuação máxima tolerada nessa banda, \(A_{max}\). O terceiro é a borda da banda de rejeição, \(f_r\), que no pior caso é a frequência da primeira imagem, \(f_{clk} - f_{out,max}\), em que \(f_{out,max}\) é a maior frequência de saída. O quarto é a atenuação mínima exigida a partir de \(f_r\), \(A_{min}\), que deve levar as imagens abaixo do nível de espúrios aceito, descontada a atenuação que a envoltória sinc da Equação~(\ref{eq:zoh}) já fornece. Quanto menor a razão entre \(f_r\) e \(f_p\), maior a ordem do filtro necessária. Um filtro de segunda ordem, por exemplo, atenua apenas cerca de 40~dB por década acima de sua frequência natural e só atende a esses requisitos quando a maior frequência de saída é muito menor que \(f_{clk}\).
+
+O filtro Sallen-Key é uma topologia ativa de segunda ordem com um único amplificador \cite{sallen1955}. Na versão passa-baixas de ganho unitário, a frequência natural e o fator de qualidade são \cite{sedra2015}
 \begin{equation}\label{eq:sallen_key}
-	f_0 = \frac{1}{2\pi\sqrt{R_1 R_2 C_1 C_2}}, \qquad Q = \frac{\sqrt{R_1 R_2 C_1 C_2}}{C_2\,(R_1 + R_2)}.
+	f_0 = \frac{1}{2\pi\sqrt{R_1 R_2 C_1 C_2}}, \qquad Q = \frac{\sqrt{R_1 R_2 C_1 C_2}}{C_2\,(R_1 + R_2)},
 \end{equation}
-Com resistores iguais e capacitores iguais, \(Q = 0{,}5\): o filtro tem dois polos reais coincidentes em \(f_0\), sem sobressinal na resposta ao degrau, e a atenuação de 3~dB ocorre em \(f_0\sqrt{\sqrt{2}-1} \approx 0{,}64\,f_0\).
+em que \(f_0\) é a frequência natural; \(Q\) é o fator de qualidade; \(R_1\) e \(R_2\) são os resistores em série na entrada, com \(R_1\) do lado da fonte; \(C_1\) é o capacitor de realimentação, ligado do ponto entre \(R_1\) e \(R_2\) à saída do amplificador; e \(C_2\) é o capacitor de \(R_2\) para o terra. Com resistores iguais e capacitores iguais, \(Q = 0{,}5\). Nesse caso, o filtro tem dois polos reais coincidentes em \(f_0\), sem sobressinal na resposta ao degrau, e a atenuação de 3~dB ocorre em \(f_0\sqrt{\sqrt{2}-1} \approx 0{,}64\,f_0\).
+
+A Equação~(\ref{eq:sallen_key}) supõe que o filtro seja alimentado por uma fonte de tensão ideal. Na prática, a resistência de saída \(R_s\) do estágio anterior soma-se a \(R_1\), e o efeito só é desprezível quando \(R_s \ll R_1\). Por isso, o filtro costuma ser ligado à saída de um amplificador operacional realimentado, cuja resistência de saída é baixa, mas cresce com a frequência à medida que o ganho de malha cai \cite{sedra2015}. Os valores usados na placa analógica e a resposta obtida são apresentados na Seção~\ref{sec:placa_analogica}.
+
+\section{Medição da frequência e da qualidade espectral}\label{sec:medicao}
+
+As equações das seções anteriores descrevem o sinal que o gerador deveria produzir. Para avaliar o sinal real, mede-se a sua frequência e o quanto ele se afasta de uma senoide pura, e o resultado depende tanto do gerador quanto do instrumento. Esta seção define as grandezas usadas no Capítulo~\ref{cap:resultados} e os cuidados que a medida de cada uma exige.
+
+\subsection{Frequência}
+
+A frequência de um sinal periódico pode ser medida de duas formas. Na primeira, um contador conta os ciclos do sinal durante uma janela de tempo gerada pela base de tempo do próprio instrumento. A resolução da leitura depende da duração da janela e do número de dígitos, e a exatidão depende da base de tempo. No osciloscópio usado neste trabalho, o contador tem seis dígitos e exatidão típica de \(\pm 51\)~ppm, já incluídos os erros da referência de frequência e de uma contagem, e opera a partir de 10~Hz \cite{tektronixtbs1000b}.
+
+Na segunda forma, ajusta-se aos pontos adquiridos, por mínimos quadrados, uma senoide com nível contínuo, e a frequência é um dos parâmetros do ajuste, chamado de ajuste de quatro parâmetros \cite{ieee2011adc}. Esse ajuste precisa de vários períodos no registro. A norma IEEE 1241 recomenda pelo menos cinco períodos, pois, com menos, o ajuste pode compensar parte da distorção harmônica com uma mudança de frequência e subestimá-la. Nesse caso, a norma considera mais adequado fixar a frequência e ajustar apenas a amplitude, a fase e o nível contínuo, no chamado ajuste de três parâmetros \cite{ieee2011adc}.
+
+Nos dois casos, a frequência é medida em relação à base de tempo do instrumento, e não a um padrão absoluto. Se o oscilador do gerador e o do instrumento diferem em alguns ppm, a medida difere da frequência gerada nessa proporção, além dos erros próprios do método. Por isso, uma diferença entre a frequência medida e a gerada só pode ser atribuída ao gerador quando é maior que a exatidão do instrumento.
+
+\subsection{Espectro e janelas}
+
+O espectro do sinal adquirido é calculado pela \ac{fft} de um registro de \(N_{\mathrm{FFT}}\) amostras, tomadas à taxa \(f_s\). A \ac{fft} avalia o espectro de 0 a \(f_s/2\), em raias espaçadas de \(\Delta f_{\mathrm{FFT}} = f_s/N_{\mathrm{FFT}}\), em que \(\Delta f_{\mathrm{FFT}}\) é a resolução da \ac{fft}, \(f_s\) é a taxa de amostragem e \(N_{\mathrm{FFT}}\) é o número de amostras do registro \cite{oppenheim2010}. Quando o registro não contém um número inteiro de períodos de uma componente, a energia dessa componente se espalha por várias raias, fenômeno chamado de espalhamento espectral (\eng{leakage}). Para reduzi-lo, o registro é multiplicado por uma janela antes da \ac{fft}, o que diminui o espalhamento longe da componente à custa de alargar o lobo principal \cite{harris1978}.
+
+A janela retangular, que equivale a não usar janela, tem lobos laterais que começam em \(-13\)~dB e decaem 6~dB por oitava. Já a de Blackman tem o maior lobo lateral 58~dB abaixo do principal, e seus lobos decaem 18~dB por oitava \cite{harris1978}. A janela \eng{flat-top}, por sua vez, tem o lobo principal largo e de topo quase plano. Por isso, mede com mais exatidão a amplitude de uma componente que cai entre duas raias, à custa de pior resolução em frequência \cite{tektronixtbs1000b}. Com a janela retangular, o espalhamento de uma componente intensa pode encobrir harmônicas e espúrios dezenas de decibéis abaixo dela; por isso, a janela usada deve ser informada junto com cada espectro.
+
+O instrumento também amostra o sinal e, portanto, está sujeito ao rebatimento descrito na Seção~\ref{sec:acumulador}. Componentes acima de \(f_s/2\), como as imagens em torno de \(f_{clk}\) ou harmônicas de ordem alta, aparecem no espectro em frequências que não existem no sinal \cites{oppenheim2010,tektronixtbs1000b}. Desse modo, a taxa de amostragem deve ser escolhida conforme a faixa de interesse e informada com o resultado. Com um número fixo de pontos, uma taxa baixa dá raias mais próximas em torno da fundamental, ao passo que uma taxa alta é necessária para observar as imagens em torno de \(f_{clk}\).
+
+\subsection{Distorção e ruído}
+
+As componentes do espectro são expressas em dBc, como na Equação~(\ref{eq:sfdr}). A distorção de uma senoide de frequência \(f_{out}\) aparece nas harmônicas, componentes em múltiplos inteiros de \(f_{out}\), e a \ac{thd} compara a soma das potências das harmônicas com a potência da fundamental \cites{kester2005,ieee2011adc}:
+\begin{equation}\label{eq:thd}
+	\mathrm{THD} = 20\log_{10}\frac{\sqrt{\sum_{h=2}^{H} V_h^2}}{V_1}~\text{dBc},
+\end{equation}
+em que \(V_1\) é a amplitude da fundamental, \(V_h\) é a amplitude da harmônica de ordem \(h\) e \(H\) é a maior ordem considerada. As amplitudes podem vir das raias de uma \ac{fft} ou do ajuste, por mínimos quadrados, de uma soma de senoides aos pontos adquiridos. O resultado depende de \(H\). Salvo indicação em contrário, a norma IEEE 1241 usa da 2.ª à 10.ª harmônica \cite{ieee2011adc}, e por isso o valor de \(H\) deve ser informado com cada resultado. Além disso, a \ac{thd} não inclui o ruído nem os espúrios em frequências que não são múltiplas de \(f_{out}\), como os de truncamento de fase da Equação~(\ref{eq:sfdr}). Assim, a \ac{thd} e a \ac{sfdr} são grandezas distintas, e o valor de uma não determina o da outra.
+
+A \ac{sinad} compara a fundamental com todo o restante do sinal, isto é, harmônicas, espúrios, ruído e quantização \cite{ieee2011adc}:
+\begin{equation}\label{eq:sinad}
+	\mathrm{SINAD} = 20\log_{10}\frac{V_1/\sqrt{2}}{e_{rms}}~\text{dB},
+\end{equation}
+em que \(V_1/\sqrt{2}\) é o valor eficaz da fundamental e \(e_{rms}\) é o valor eficaz do resíduo, a diferença entre os pontos adquiridos e a senoide com nível contínuo ajustada a eles na frequência da fundamental. O \ac{enob} é o número de bits de um conversor ideal que teria a mesma \ac{sinad}, obtido ao inverter a Equação~(\ref{eq:snr}) \cite{kester2005}:
+\begin{equation}\label{eq:enob}
+	\mathrm{ENOB} = \frac{\mathrm{SINAD} - 1{,}76}{6{,}02},
+\end{equation}
+em que \(\mathrm{ENOB}\) é dado em bits e \(\mathrm{SINAD}\) é o valor da Equação~(\ref{eq:sinad}), em decibéis. A Equação~(\ref{eq:enob}) supõe uma senoide de escala completa; com amplitude menor, ela subestima o número de bits do conversor. Tanto a \ac{sinad} quanto o \ac{enob} dependem da amplitude e da frequência do sinal de teste, que devem ser informadas com o resultado \cite{ieee2011adc}.
+
+\subsection{Limites do instrumento}
+
+O próprio instrumento limita o que pode ser medido. Um osciloscópio de 8~bits, como o usado neste trabalho \cite{tektronixtbs1000b}, digitaliza o sinal em 256 níveis. Pela Equação~(\ref{eq:snr}), a sua \ac{snr} fica limitada a 49,9~dB, mesmo com o sinal ocupando toda a faixa do conversor. Na prática, a margem deixada na tela, o ruído e os erros do próprio conversor reduzem a faixa dinâmica útil para algo entre 45 e 50~dB. Assim, quando a distorção e o ruído do gerador ficam abaixo desse piso, a \ac{thd} e a \ac{sinad} medidas passam a refletir o instrumento, e espúrios em torno de \(-60\)~dBc, como os previstos pela Equação~(\ref{eq:sfdr}) para \(P = 10\), ficam abaixo do piso de medida. Por esse motivo, a \ac{sfdr} da saída analógica não foi medida neste trabalho, o que é uma limitação dos ensaios.
+
+O acoplamento do canal também afeta a medida. No acoplamento AC, o instrumento bloqueia o nível contínuo e atenua os sinais abaixo de 10~Hz \cite{tektronixtbs1000b}. Em frequências baixas, portanto, a amplitude medida fica abaixo da real, e formas de onda com componentes de baixa frequência aparecem deformadas.
+
+Por fim, cada medida depende da configuração do instrumento. Junto com o resultado, devem ser registrados a taxa de amostragem, o número de pontos, a escala vertical, o acoplamento, o modo de aquisição, a janela da \ac{fft} e, para a \ac{thd}, o número de harmônicas consideradas.
+
+\section{Trabalhos correlatos}\label{sec:correlatos}
+
+Geradores de funções por \ac{dds} implementados em \ac{fpga} aparecem na literatura com dois propósitos principais: alcançar frequências de saída na faixa de megahertz, com os \eng{clocks} de dezenas de megahertz que o \ac{fpga} permite, ou construir instrumentos de baixo custo para laboratórios de ensino. A Tabela~\ref{tab:correlatos} compara trabalhos dos dois grupos, um \ac{dds} integrado, usado como referência de especificação, e este trabalho. Os parâmetros \(N\), \(P\) e \(D\) seguem as definições da Seção~\ref{sec:dds}. Como os trabalhos nem sempre deixam clara a origem de cada número, a tabela marca os valores de faixa e de qualidade como especificação ou valor de projeto (E), resultado de simulação (S) ou medição (M). Um valor especificado indica o que o projeto pretende; só a medição mostra o que a saída analógica entrega.
+
+\begin{table}
+	\caption{Comparação entre geradores por \acs{dds} e este trabalho.}
+	\label{tab:correlatos}
+	\setlength{\tabcolsep}{2.5pt}
+	\begin{tabular}{%
+		>{\raggedright\arraybackslash}p{1.85cm}%
+		>{\raggedright\arraybackslash}p{2.0cm}%
+		>{\raggedright\arraybackslash}p{1.15cm}%
+		>{\raggedright\arraybackslash}p{1.45cm}%
+		>{\raggedright\arraybackslash}p{1.85cm}%
+		>{\raggedright\arraybackslash}p{2.2cm}%
+		>{\raggedright\arraybackslash}p{2.3cm}%
+		>{\raggedright\arraybackslash}p{1.6cm}}\toprule
+		Trabalho & Plataforma (\acs{fpga}; \acs{dac}) & \(f_{clk}\) (MHz) & \(N/P/D\) (bits) & Formas de onda & Faixa de frequência & Qualidade espectral & Controle\\\midrule
+		\textcite{hsieh2003} & n.i.; n.i. & 50 & 32/n.i./\allowbreak n.i. & arbitrárias, em vários canais & n.i.; resolução de 0,01164~Hz (E) & n.i. & computador, por \acs{usb}\\
+		\textcite{kazancioglu2007} & Virtex-4 XC4VFX12; 12~bits, 165~MS/s & 100 & 32/10/12 & seno, quadrada, triangular, dente de serra & seno e quadrada: 23~mHz a 40~MHz; demais: até 10~MHz (E) & espúrios a cerca de 60~dB, estimados pela tabela (E); no \eng{hardware}, só telas do osciloscópio & porta serial ou I\textsuperscript{2}C\\
+		\textcite{liu2013} & \acs{fpga} com Nios~II; n.i. & n.i. & n.i. & seno, quadrada, triangular, modulação em amplitude & 0 a 25,88~MHz; resolução de 0,5~Hz \pendente{E, S ou M?} & n.i. & Nios~II; interface n.i.\\
+		\textcite{reichert2017} & DE0-Nano (Cyclone IV E); R-2R de 14~bits & 2,097 & 21/14/14 & seno, triangular, quadrada, arbitrária & ensaiada de 1~Hz a 500~kHz; seno e triangular fiéis abaixo de 100~kHz (M) & espectro por \acs{fft} comparado ao ideal; \acs{sfdr} e \acs{thd} n.i. & computador, por \acs{usb}-serial e Nios~II\\
+		\textcite{santos2018} & Mercurio IV (Cyclone IV); DAC7821, 12~bits & 5 & 32/8/12 & seno, triangular, quadrada, arbitrária e modulações & ensaiada de 1~Hz a 350~kHz; seno adequado abaixo de 250~kHz (M) & avaliação visual da forma de onda; \acs{sfdr} e \acs{thd} n.i. & computador, por \acs{usb} e Nios~II\\
+		AD9833 \cite{ad2019ad9833} & \acs{dds} integrado; 10~bits & até 25 & 28/12/10 & seno, triangular, quadrada & 0 a 12,5~MHz (E) & \acs{sfdr} de 60~dBc e \acs{thd} de \(-66\)~dBc, típicas (E) & serial de 3 fios\\\midrule
+		Este trabalho & DE2-115 (Cyclone IV E); DAC0800, 8~bits & 10 & 32/10/8 & seno, triangular, sinc, arbitrária & comando de 0 a 262\,143~Hz (S); saída até 10~kHz e subtrator até 30~kHz (M) & \acs{sfdr} \(\approx 60\)~dBc das amostras (S); \acs{thd} de \(-43\) a \(-50\)~dBc até 1~kHz (M, limitada pelo osciloscópio) & Virtual \acs{jtag}, pelo cabo de gravação\\\bottomrule
+	\end{tabular}
+	\legend{Fonte~---~Autoria própria (2026), com dados das fontes citadas na primeira coluna.}
+	\legend{Nota~---~E: especificação ou valor de projeto; S: simulação; M: medição; n.i.: não informado.}
+\end{table}
+
+\textcite{hsieh2003} e \textcite{kazancioglu2007} seguem a arquitetura clássica da Figura~\ref{fig:dds_blocos}, com acumulador de 32~bits e \eng{clock} de 50 e 100~MHz, respectivamente. O primeiro gera formas arbitrárias, descritas no computador por equações ou por funções lineares por partes, em vários canais controlados por \ac{usb}. O segundo descreve em \ac{vhdl} um gerador de seno, onda quadrada, triangular e dente de serra, com modulações por chaveamento de frequência e de fase e controle por porta serial ou barramento I\textsuperscript{2}C. Sua tabela representa 1024 pontos por período, guardados como um quarto de onda de 256 posições, e o autor estima os espúrios em cerca de 60~dB pelo tamanho da tabela, o mesmo critério da Equação~(\ref{eq:sfdr}) que levou à escolha de \(P = 10\) neste trabalho. No \eng{hardware}, um Virtex-4 ligado a um conversor de 12~bits, as formas de onda aparecem em telas do osciloscópio, sem valores medidos de frequência ou de espectro. \textcite{liu2013} integra o núcleo \ac{dds} a um processador Nios~II no mesmo \ac{fpga} e gera seno, onda quadrada, onda triangular e sinal modulado em amplitude.
+
+Os trabalhos mais próximos em propósito são dois trabalhos de conclusão de curso do câmpus Toledo da Universidade Tecnológica Federal do Paraná. \textcite{reichert2017} implementaram um gerador de formas arbitrárias na placa DE0-Nano, com \ac{fpga} Cyclone IV E, e um \ac{dac} R-2R de 14~bits montado em matriz de contatos. O \eng{clock} da \ac{dds}, de 2,097~MHz, foi obtido com um \ac{pll} e um divisor para que, com \(N = 21\), o passo de frequência fosse de 1~Hz. A saída foi ensaiada de 1~Hz a 500~kHz; o seno e a onda triangular mantiveram a forma abaixo de 100~kHz, e os autores atribuíram a degradação acima disso às capacitâncias da matriz de contatos. \textcite{santos2018} continuaram esse projeto na placa Mercurio IV, também com Cyclone IV. No lugar da rede R-2R, usaram o DAC7821, de 12~bits; reduziram a tabela para 256 posições, com interpolação linear entre amostras; e acrescentaram modulações analógicas e por chaveamento. O seno teve bons resultados abaixo de 250~kHz. Nos dois casos, o computador se comunica com um processador Nios~II no \ac{fpga} por meio de um circuito de interface \ac{usb}. \textcite{reichert2017} compararam a forma de onda e o espectro, calculado por \ac{fft} dos pontos do osciloscópio, com o sinal ideal, e \textcite{santos2018} avaliaram a forma de onda na tela; nenhum dos dois apresenta valores de \ac{sfdr} ou de \ac{thd}.
+
+Os circuitos integrados de \ac{dds} servem de referência de especificação. O AD9833 reúne acumulador de 28~bits, tabela endereçada por 12~bits e \ac{dac} de 10~bits, gera seno, onda triangular e onda quadrada até 12,5~MHz com \eng{clock} de 25~MHz e especifica \ac{sfdr} típica de 60~dBc e \ac{thd} típica de \(-66\)~dBc \cite{ad2019ad9833}. O AD9850, com \eng{clock} de 125~MHz, acumulador de 32~bits e \ac{dac} de 10~bits, especifica \ac{sfdr} típica de 72~dBc para saída de 1~MHz \cite{ad2004ad9850}. Esses números são especificações do fabricante, válidas nas condições de ensaio da folha de dados. Trabalhos voltados ao núcleo digital levam a pureza espectral ainda mais longe: \textcite{zhang2017} combinam compressão da tabela e série de Taylor em um \ac{fpga} Zynq XC7Z020 e relatam \ac{sfdr} de 114~dBc \pendente{conferir no texto completo se esse valor é das amostras simuladas ou medido na saída}. Entre os trabalhos com protótipo da Tabela~\ref{tab:correlatos}, nenhum apresenta \ac{sfdr} ou \ac{thd} medidas na saída analógica.
+
+O recorte deste trabalho é didático. A faixa de saída, de 0 a 262\,143~Hz, é menor que a dos trabalhos com \eng{clock} de dezenas de megahertz: o \eng{clock} de 10~MHz é limitado pelo tempo de acomodação do DAC0800, e a frequência máxima, pela largura de 18~bits do comando (Seção~\ref{sec:especificacoes}). Em troca, a arquitetura é aberta: o código \ac{vhdl}, os \eng{testbenches}, a interface e o projeto da placa estão no repositório do trabalho \cite{seifert2026}, e o núcleo digital pode ser simulado sem o \eng{hardware}. A placa analógica usa componentes comuns, como o DAC0800 e o TL074. O controle usa o Virtual \ac{jtag} pelo mesmo cabo \ac{usb} que grava o \ac{fpga}, sem processador embarcado nem circuito de interface adicional, ao contrário dos trabalhos de \textcite{reichert2017} e \textcite{santos2018}. A DE2-115 também já serviu de base para instrumentos didáticos: \textcite{correa2018} construíram nela um modulador digital para aulas de laboratório de telecomunicações, que, medido com um analisador de sinais, apresentou magnitude do erro vetorial de 4,56\,\%, contra 10,03\,\% de um kit didático comercial. Por fim, a caracterização da saída ficou limitada pelos instrumentos disponíveis. Com o osciloscópio de 8~bits, a \ac{thd} foi medida até 1~kHz, e o \ac{sfdr} de cerca de 60~dBc previsto para as amostras não pôde ser verificado, pois fica além da faixa dinâmica do instrumento (Seção~\ref{sec:medicao}).

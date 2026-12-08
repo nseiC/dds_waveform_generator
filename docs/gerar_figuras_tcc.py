@@ -1,9 +1,10 @@
 """Gera as figuras do texto do TCC em overleaf/figuras/.
 
 Desenha as figuras de fundamentação e de sistema (diagrama de blocos do DDS, roda de fase,
-espectros, sistema completo, hierarquia do VHDL, LUTs e filtro) e as da bancada, a partir das
-capturas do osciloscópio em analog/resultados, em PDF vetorial, no mesmo estilo das figuras dos
-testbenches. Copia para lá as figuras dos testbenches, as fotos e as telas do osciloscópio.
+retenção de ordem zero e filtro, sistema completo, hierarquia do VHDL, multiplexador de saída,
+LUTs e filtro) e as da bancada, a partir das capturas do osciloscópio em analog/resultados, em
+PDF vetorial, no mesmo estilo das figuras dos testbenches. Copia para lá as figuras dos
+testbenches, as fotos e as telas do osciloscópio.
 
 Uso (precisa de numpy e matplotlib):  python3 docs/gerar_figuras_tcc.py
 As figuras dos testbenches saem de fpga/testbenches/gerar_figuras.py; rode-o antes se mudarem.
@@ -23,6 +24,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib import patches, ticker  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "overleaf" / "figuras"
@@ -80,6 +82,11 @@ def num(v: float, _pos=None) -> str:
     if abs(v - round(v)) < 1e-9:
         return f"{int(round(v))}"
     return f"{v:.6g}".replace(".", ",")
+
+
+def db_txt(v: float, casas: int = 1) -> str:
+    """Nível em dB com vírgula decimal e sinal de menos tipográfico: -45.3 -> '−45,3'."""
+    return f"{v:.{casas}f}".replace(".", ",").replace("-", "−")
 
 
 def virgula(ax, eixos: str = "xy") -> None:
@@ -215,7 +222,10 @@ def fig_roda_fase():
 
 
 def fig_espectros():
-    """(a) espectro das amostras de um DDS de 32/10/8 bits; (b) imagens na saída do DAC (ZOH) e filtro."""
+    """(a) espectro das amostras de um DDS de 32/10/8 bits; (b) imagens na saída do DAC (ZOH) e filtro.
+
+    Antiga Figura 3 (espectros.pdf). Saiu do texto depois da defesa: o painel (a) foi retirado e o
+    (b) virou fig_zoh_filtro. Fica aqui como referência; main() não a chama mais."""
     f_clk, n_acc, p_bits, d_bits = 10e6, 32, 10, 8
     f_out = 1_234_567
     m = int(f_out * 2 ** n_acc // f_clk)
@@ -282,6 +292,89 @@ def fig_espectros():
     return sfdr
 
 
+def sallen_key_db(f: np.ndarray | float, r: float, c: float) -> np.ndarray | float:
+    """Ganho (dB) do Sallen-Key passa-baixas de ganho 1 com R e C iguais: Q = 0,5, (1 + s/w0)^-2."""
+    f0 = 1 / (2 * math.pi * r * c)
+    return -20 * np.log10(1 + (np.asarray(f) / f0) ** 2)
+
+
+def fig_zoh_filtro():
+    """Retenção de ordem zero e filtro de reconstrução, em um só painel (Cap. 2).
+
+    Envoltória |sin(pi f/f_clk)/(pi f/f_clk)| para f_clk = 10 MHz, as raias de um seno em
+    f_out = 262 143 Hz (a maior frequência do gerador) e as primeiras imagens em f_clk -/+ f_out,
+    e a resposta dos dois filtros de reconstrução: o da simulação no LTspice e o da placa montada.
+    Em escala logarítmica as duas imagens quase se sobrepõem, por isso um detalhe linear em torno
+    de f_clk as mostra separadas."""
+    f_clk, f_out = 10e6, 262_143
+    filtros = [("filtro da simulação (48 Ω, 3,3 nF)", 48.0, 3.3e-9, TEAL),
+               ("filtro da placa montada (390 Ω, 2,2 nF)", 390.0, 2.2e-9, ACCENT)]
+    raias = [f_out, f_clk - f_out, f_clk + f_out]
+    piso = -112
+
+    def zoh_db(f):
+        return 20 * np.log10(np.abs(np.sinc(np.asarray(f) / f_clk)) + 1e-12)
+
+    def desenhar(ax, ff, esc):
+        """Envoltória, filtros e raias; esc converte Hz para a unidade do eixo x."""
+        ax.plot(ff * esc, zoh_db(ff), color=GRAY, ls="--", lw=0.9)
+        for _, r, c, cor in filtros:
+            ax.plot(ff * esc, sallen_key_db(ff, r, c), color=cor, lw=1.2)
+        for fl in raias:
+            if not ff[0] <= fl <= ff[-1]:
+                continue
+            g = float(zoh_db(fl))
+            ax.vlines(fl * esc, piso, g, color=INK, lw=0.8)
+            ax.plot(fl * esc, g, "o", color=INK, ms=3, zorder=4)
+            for _, r, c, cor in filtros:  # a mesma raia depois de cada filtro
+                ax.plot(fl * esc, g + sallen_key_db(fl, r, c), "v", color=cor, ms=4.5, zorder=4)
+        ax.axvline(f_clk * esc, color=INK, ls=":", lw=0.8)
+
+    fig, ax = plt.subplots(figsize=(LARGURA, 3.6))
+    ax.set_xscale("log")
+    # os zeros da envoltória em k f_clk entram na grade para que os vales desçam até o fundo
+    ff = np.union1d(np.logspace(4, math.log10(3e7), 6000), [f_clk, 2 * f_clk, 3 * f_clk])
+    desenhar(ax, ff, 1)
+    legenda = [(Line2D([], [], color=GRAY, ls="--", lw=0.9), r"retenção de ordem zero, $|H_{\mathrm{ZOH}}(f)|$"),
+               (Line2D([], [], color=INK, lw=0.8, marker="o", ms=3),
+                "raias na saída do DAC (▼: depois de cada filtro)")]
+    for nome, r, c, cor in filtros:
+        f0 = 1 / (2 * math.pi * r * c)
+        f0_txt = f"{num(round(f0 / 1e6, 3))} MHz" if f0 >= 1e6 else f"{num(round(f0 / 1e3, 1))} kHz"
+        legenda.append((Line2D([], [], color=cor, lw=1.2, marker="v", ms=4.5), f"{nome}, $f_0$ = {f0_txt}"))
+    ax.text(f_clk * 1.04, 1.5, "$f_{clk}$", fontsize=8, va="bottom", ha="left")
+    ax.text(f_out / 1.08, -22, "$f_{out}$ = 262 143 Hz", fontsize=7.5, ha="right", va="center")
+    ax.set_xlim(1e4, 3e7)
+    ax.set_ylim(piso, 8)
+    ax.set_yticks(np.arange(-100, 1, 20))
+    ax.set_xlabel("frequência (Hz)")
+    ax.set_ylabel("magnitude (dB)")
+    ax.grid(color=GRID, lw=0.4, which="major")
+    ax.grid(color=GRID, lw=0.25, which="minor", alpha=0.6)
+
+    # detalhe linear em torno de f_clk: as imagens em f_clk - f_out e f_clk + f_out
+    z0, z1 = 9.55e6, 10.45e6
+    det = ax.inset_axes([0.1, 0.08, 0.29, 0.5])
+    desenhar(det, np.union1d(np.linspace(z0, z1, 1801), [f_clk]), 1e-6)
+    det.set_xlim(z0 * 1e-6, z1 * 1e-6)
+    det.set_ylim(piso, -6)
+    det.set_xticks([(f_clk - f_out) * 1e-6, f_clk * 1e-6, (f_clk + f_out) * 1e-6])
+    det.set_yticks([-100, -60, -20])
+    det.xaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _p: num(round(v, 3))))
+    det.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _p: db_txt(v, 0)))
+    det.tick_params(labelsize=6.5, length=2, pad=1.5)
+    det.grid(color=GRID, lw=0.3)
+    det.set_title("detalhe em torno de $f_{clk}$, em MHz", fontsize=7, pad=3)
+    for fl, txt in [(f_clk - f_out, "$f_{clk} - f_{out}$"), (f_clk + f_out, "$f_{clk} + f_{out}$")]:
+        det.text(fl * 1e-6, -17, txt, fontsize=6.5, ha="center", va="center",
+                 bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.5})
+
+    fig.subplots_adjust(bottom=0.28)
+    fig.legend(*zip(*legenda), loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=2, frameon=False,
+               fontsize=7.5)
+    salvar(fig, "zoh_filtro")
+
+
 # ---------------------------------------------------------------------------
 # sistema
 # ---------------------------------------------------------------------------
@@ -340,7 +433,9 @@ def fig_hierarquia():
         (3, "phase_register", "registrador de 32 bits"),
         (3, "truncator", "fase(31..22)"),
         (2, "LUT", "fase → amplitude"),
-        (3, "sine/saw/sinc_LUT", "ROMs 1024 × 8 (IP)"),
+        (3, "sine_LUT", "ROM do seno, 1024 × 8 (IP)"),
+        (3, "saw_LUT", "ROM da onda triangular, 1024 × 8 (IP)"),
+        (3, "sinc_LUT", "ROM do sinc, 1024 × 8 (IP)"),
         (3, "arbitrary_LUT", "RAM de duas portas (IP)"),
         (3, "out_mux", "seleção da forma"),
         (2, "output_register", "amostra para o DAC"),
@@ -369,6 +464,61 @@ def fig_hierarquia():
     salvar(fig, "hierarquia")
 
 
+def fig_out_mux_diagrama():
+    """Estrutura do out_mux como o Quartus a infere (RTL Viewer), redesenhada: oito multiplexadores
+    4:1, um por bit, com o mesmo sel[1..0]; o multiplexador i recebe o bit i de cada entrada."""
+    mono = "DejaVu Sans Mono"
+    xlim, ylim = (0, 13.6), (-12.85, 0.35)
+    larg = 5.2
+    fig = plt.figure(figsize=(larg, larg * (ylim[1] - ylim[0]) / (xlim[1] - xlim[0])))
+    ax = fig.add_axes([0, 0, 1, 1])  # 1 unidade = 5,2 in / 13,6, com o eixo ocupando a figura
+    ax.set_xlim(*xlim)
+    ax.set_ylim(*ylim)
+    ax.axis("off")
+    entradas = [("q_sine[7..0]", "(seno)", 6.3), ("q_saw[7..0]", "(triangular)", 5.9),
+                ("q_sinc[7..0]", "(sinc)", 5.5), ("q_arb[7..0]", "(arbitrária)", 5.1)]
+    x_sel, x_mux, w_mux, h_esq, h_dir, x_out = 7.1, 8.4, 1.2, 0.55, 0.28, 11.0
+    pinos = [0.375, 0.125, -0.125, -0.375]       # sel = 00, 01, 10, 11, de cima para baixo
+    ys = [-2.7 - 1.35 * i for i in range(8)]
+    barra = {"color": INK, "lw": 1.8, "solid_capstyle": "butt"}
+    fio = {"color": INK, "lw": 0.6}
+    # portas de entrada e barramentos verticais
+    ax.text(0.1, 0.0, "sel[1..0]", fontsize=7, family=mono, va="center")
+    ax.plot([2.2, x_sel, x_sel], [0.0, 0.0, ys[-1] - 0.68], **barra)
+    for j, (nome, desc, x) in enumerate(entradas):
+        y = -0.45 * (j + 1)
+        ax.text(0.1, y, nome, fontsize=7, family=mono, va="center")
+        ax.text(2.25, y, desc, fontsize=7, color=GRAY, va="center")
+        ax.plot([4.2, x, x], [y, y, ys[-1] + pinos[j]], **barra)
+    for i, y in enumerate(ys):
+        ultimo = i == len(ys) - 1
+        # multiplexador
+        xr = x_mux + w_mux
+        ax.add_patch(plt.Polygon([(x_mux, y + h_esq), (xr, y + h_dir), (xr, y - h_dir), (x_mux, y - h_esq)],
+                                 closed=True, facecolor=LIGHT, edgecolor=INK, lw=0.8, zorder=3))
+        ax.text(x_mux + 0.78, y, f"Mux{i}", fontsize=6, ha="center", va="center", zorder=4)
+        for k, dy in enumerate(pinos):
+            ax.text(x_mux + 0.1, y + dy, f"{k:02b}", fontsize=5.5, ha="left", va="center", zorder=4)
+        # bit i de cada entrada
+        for (_, _, x), dy in zip(entradas, pinos):
+            ax.plot([x, x_mux], [y + dy, y + dy], **fio)
+            if not ultimo:
+                ax.plot(x, y + dy, "o", color=INK, ms=2.2)
+        ax.text(6.7, y + pinos[0] + 0.04, f"[{i}]", fontsize=5.5, family=mono, ha="center", va="bottom")
+        # seleção, comum aos oito
+        xs = x_mux + 0.6
+        ax.plot([x_sel, xs, xs], [y - 0.68, y - 0.68, y - (h_esq + h_dir) / 2], **fio)
+        if not ultimo:
+            ax.plot(x_sel, y - 0.68, "o", color=INK, ms=2.2)
+        # saída: bit i de qout
+        ax.plot([xr, x_out], [y, y], **fio)
+        ax.plot(x_out, y, "o", color=INK, ms=2.2)
+        ax.text(x_out - 0.35, y + 0.06, f"[{i}]", fontsize=5.5, family=mono, ha="center", va="bottom")
+    ax.plot([x_out, x_out, 11.9], [ys[-1], ys[0] + 1.1, ys[0] + 1.1], **barra)
+    ax.text(12.0, ys[0] + 1.1, "qout[7..0]", fontsize=7, family=mono, va="center")
+    salvar(fig, "out_mux_diagrama")
+
+
 # ---------------------------------------------------------------------------
 # tabelas e filtro
 # ---------------------------------------------------------------------------
@@ -381,8 +531,8 @@ def read_mif(name: str) -> np.ndarray:
 def fig_luts():
     tabs = [("(a) seno", "sine_1024x8.mif"), ("(b) triangular", "triangle_1024x8.mif"),
             ("(c) sinc", "sinc_1024x8.mif"), ("(d) ECG sintético", "ecg_1024x8.mif")]
-    fig, axs = plt.subplots(2, 2, figsize=(LARGURA, 3.9), sharex=True, sharey=True,
-                            gridspec_kw={"hspace": 0.4, "wspace": 0.08})
+    fig, axs = plt.subplots(2, 2, figsize=(LARGURA, 4.4), sharex=True, sharey=True,
+                            gridspec_kw={"hspace": 0.62, "wspace": 0.08})
     for ax, (t, n) in zip(axs.flat, tabs):
         ax.plot(read_mif(n), color=ACCENT, lw=1.1)
         ax.set_title(t, fontsize=8.5, loc="left")
@@ -391,7 +541,8 @@ def fig_luts():
         ax.set_xticks([0, 256, 512, 768, 1023])
         ax.set_yticks([0, 64, 128, 192, 255])
         ax.grid(color=GRID, lw=0.4)
-    for ax in axs[1]:
+    for ax in axs.flat:  # eixo x numerado nos quatro painéis
+        ax.tick_params(labelbottom=True)
         ax.set_xlabel("endereço")
     for ax in axs[:, 0]:
         ax.set_ylabel("código")
@@ -467,17 +618,61 @@ def fig_spice(onda, f, dif, fil):
     salvar(fig, "spice_tempo")
 
     k1 = int(np.argmax(fil[1:200])) + 1
-    fig, ax = plt.subplots(figsize=(LARGURA, 3.0))
-    ax.semilogx(f[1:], dif[1:] - dif[k1], color=GRAY, lw=0.5, label="conversor corrente-tensão", rasterized=True)
-    ax.semilogx(f[1:], fil[1:] - fil[k1], color=ACCENT, lw=0.5, label="saída do filtro", rasterized=True)
-    for x, y, txt in [(6e3, -62, "harmônicas"), (1.024e6, -52, "1024$f$ ± $f$")]:
-        ax.annotate(txt, xy=(x, y), ha="center", fontsize=7.5, color=INK)
-    ax.set_xlim(200, f[-1])
-    ax.set_ylim(-160, 10)
-    ax.set_xlabel("frequência (Hz)")
-    ax.set_ylabel("dBc")
-    ax.grid(color=GRID, lw=0.4, which="major")
-    ax.legend(loc="lower left", frameon=False)
+    f1 = f[k1]
+    rel_dif, rel_fil = dif - dif[k1], fil - fil[k1]
+    fig, (a, b) = plt.subplots(2, 1, figsize=(LARGURA, 5.4), gridspec_kw={"hspace": 0.5})
+    a.semilogx(f[1:], rel_dif[1:], color=GRAY, lw=0.5, label="conversor corrente-tensão", rasterized=True)
+    a.semilogx(f[1:], rel_fil[1:], color=ACCENT, lw=0.5, label="saída do filtro", rasterized=True)
+    a.annotate("harmônicas: ver (b)", xy=(6e3, -62), ha="center", fontsize=7.5, color=INK)
+    # imagem em torno de 1024 f (a maior componente acima das harmônicas), antes e depois do filtro
+    jan = (f > 1000 * f1) & (f < 1050 * f1)
+    i_d = np.flatnonzero(jan)[np.argmax(rel_dif[jan])]
+    i_f = np.flatnonzero(jan)[np.argmax(rel_fil[jan])]
+    a.annotate(f"1024$f$ ± $f$: {db_txt(rel_dif[i_d])} dBc no conversor e "
+               f"{db_txt(rel_fil[i_f])} dBc na saída do filtro",
+               xy=(f[i_d], rel_dif[i_d]), xytext=(1.5e4, -30), fontsize=7.5, ha="left", va="center",
+               arrowprops={"arrowstyle": "-|>", "color": INK, "lw": 0.7, "mutation_scale": 7, "shrinkB": 1})
+    a.set_xlim(200, f[-1])
+    a.set_ylim(-160, 10)
+    a.set_yticks(np.arange(-160, 1, 20))
+    a.set_xlabel("frequência (Hz)")
+    a.set_ylabel("dBc")
+    a.set_title("(a) espectro completo", fontsize=8.5, loc="left")
+    a.grid(color=GRID, lw=0.4, which="major")
+    for linha in a.legend(loc="lower left", frameon=False).get_lines():
+        linha.set_linewidth(1.5)
+
+    # (b) detalhe linear até 20 kHz: cada harmônica da saída do filtro, com ordem e nível
+    n_h = 20
+    m = (f > 0) & (f <= (n_h + 0.5) * f1)
+    b.plot(f[m] / 1e3, rel_fil[m], color=ACCENT, lw=0.8)
+    marcadas, outras = [], []
+    for h in range(2, n_h + 1):
+        i = int(np.argmin(np.abs(f - h * f1)))
+        viz = np.r_[rel_fil[i - 4:i - 1], rel_fil[i + 2:i + 5]]  # raias vizinhas, fora do próprio pico
+        (marcadas if rel_fil[i] > viz.max() + 6 else outras).append((h, i))
+    for h, i in marcadas:
+        b.plot(f[i] / 1e3, rel_fil[i] + 2.5, "v", color=INK, ms=3.5)
+        b.text(f[i] / 1e3, rel_fil[i] + 6, f"{h}.ª\n{db_txt(rel_fil[i])}", fontsize=6.5, ha="center",
+               va="bottom", linespacing=1.1)
+    b.annotate(f"fundamental, {num(round(f1 / 1e3, 3))} kHz", xy=(f1 / 1e3, 0), xytext=(f1 / 1e3 + 0.5, -6),
+               fontsize=7, ha="left", va="center")
+    espalhadas = [h for h, i in outras if rel_fil[i] > -100]
+    resto = max(rel_fil[i] for h, i in outras if h not in espalhadas)
+    nota = "não marcadas: "
+    if espalhadas:
+        nota += " e ".join(f"{h}.ª" for h in espalhadas) + " no espalhamento da fundamental; demais "
+    nota += f"abaixo de {db_txt(math.ceil(resto), 0)} dBc"
+    b.text(n_h + 0.3, -6, nota, fontsize=7, ha="right", va="top", color=GRAY)
+    b.set_xlim(0, n_h + 0.5)
+    b.set_xticks(range(0, n_h + 1, 2))
+    b.set_ylim(-130, 8)
+    b.set_xlabel("frequência (kHz)")
+    b.set_ylabel("dBc")
+    b.set_title("(b) detalhe até 20 kHz: harmônicas na saída do filtro (ordem e nível em dBc)", fontsize=8.5,
+                loc="left")
+    b.grid(color=GRID, lw=0.4)
+    virgula(b, "x")
     salvar(fig, "spice_fft")
 
 
@@ -596,21 +791,77 @@ def fig_bancada_cruzamento(senos: list[dict]):
     salvar(fig, "bancada_cruzamento")
 
 
-def fig_bancada_fft():
-    fig, axs = plt.subplots(1, 3, figsize=(LARGURA, 2.0), sharey=True, gridspec_kw={"wspace": 0.12})
-    for ax, (nome, titulo, esc, un), rot in zip(axs, [
-            ("fft_pico_harmonico", "100 Hz, até 2,5 kHz", 1, "Hz"),
-            ("fft_aliasing", "100 Hz, até 50 MHz", 1e-6, "MHz"),
-            ("fft_10kHz_subamostrado", "10 kHz a 2,5 kS/s", 1, "Hz")], "abc"):
-        f, db = ler_captura("AB", nome)
-        ax.plot(f * esc, db - db.max(), color=ACCENT, lw=0.6)
+def milhar(v: float, casas: int = 0) -> str:
+    """Número com espaço como separador de milhar e vírgula decimal: 5050.5 -> '5 050,5'."""
+    return f"{v:,.{casas}f}".replace(",", " ").replace(".", ",")
+
+
+def fig_bancada_fft(s100: dict, s10k: dict):
+    """FFT do TBS1102B (2048 amostras, janela retangular, 1024 raias exportadas em dBV eficaz).
+
+    Cada painel é normalizado pela portadora medida no domínio do tempo (amplitude ajustada nas
+    capturas seno_100Hz e seno_10kHz), e não pela maior raia: em (b), com janela de 20,48 µs, a
+    raia de 0 Hz guarda o valor do seno durante a janela, e não a fundamental de 100 Hz. A taxa de
+    amostragem de cada captura é o intervalo entre raias vezes 2048."""
+    paineis = [  # captura, seno de referência, escala do eixo x, unidade, título
+        ("fft_pico_harmonico", s100, 1, "Hz", "(a) seno de 100 Hz, amostrado a {fs} S/s", 1),
+        ("fft_aliasing", s100, 1e-6, "MHz", "(b) seno de 100 Hz, amostrado a {fs} MS/s", 0),
+        ("fft_10kHz_subamostrado", s10k, 1, "Hz",
+         "(c) seno de 10 kHz, amostrado a {fs} S/s: $\\mathit{{aliasing}}$ do osciloscópio", 2),
+    ]
+    seta = {"arrowstyle": "-|>", "color": INK, "lw": 0.6, "mutation_scale": 7, "shrinkB": 1.5}
+    fig, axs = plt.subplots(3, 1, figsize=(LARGURA, 6.3), gridspec_kw={"hspace": 0.72})
+    dados = []
+    for ax, (nome, sn, esc, un, tit, casas) in zip(axs, paineis):
+        f, dbv = ler_captura("AB", nome)
+        dbc = dbv - 20 * math.log10(sn["a"] / math.sqrt(2))  # portadora em dBV eficaz
+        fs = (f[1] - f[0]) * 2048
+        limite = dbc.min()  # o limite inferior da tela, e não um piso de ruído medido
+        dados.append((f, dbc, fs))
+        ax.plot(f * esc, dbc, color=ACCENT, lw=0.6)
+        ax.axhline(limite, color=GRAY, ls="--", lw=0.7)
+        ax.text(f[-1] * esc * 0.995, limite - 1.5, f"limite inferior da tela: {db_txt(limite)} dBc", fontsize=6.5,
+                color=GRAY, ha="right", va="top")
         ax.set_xlim(0, f[-1] * esc)
-        ax.set_ylim(-80, 5)
+        ax.set_ylim(-81, 24)
+        ax.set_yticks(np.arange(-60, 1, 20))
+        ax.set_ylabel("dBc")
         ax.set_xlabel(f"frequência ({un})")
-        ax.set_title(f"({rot}) {titulo}", fontsize=8.5, loc="left")
+        ax.set_title(tit.format(fs=milhar(fs * esc, casas)), fontsize=8.5, loc="left")
         ax.grid(color=GRID, lw=0.4)
         virgula(ax, "x")
-    axs[0].set_ylabel("dBc")
+
+    def marca(ax, f, dbc, f_alvo, texto, xy_txt, esc=1.0):
+        """Seta no pico mais próximo de f_alvo, com frequência e nível (em dBc) no rótulo."""
+        i = int(np.argmin(np.abs(f - f_alvo)))
+        i = max(range(max(i - 2, 0), i + 3), key=lambda j: dbc[j])
+        rot = texto.format(f=milhar(f[i]), f_mhz=f"{f[i] / 1e6:.2f}".replace(".", ","), db=db_txt(dbc[i]))
+        ax.annotate(rot, xy=(f[i] * esc, dbc[i]), xytext=xy_txt, fontsize=7, ha="left", va="center",
+                    arrowprops=seta, linespacing=1.1)
+        return f[i]
+
+    # (a) 100 Hz cai entre duas raias: a janela retangular tira cerca de 3 dB do pico
+    f, dbc, fs = dados[0]
+    marca(axs[0], f, dbc, 100, "raia de {f} Hz: {db} dBc\n(100 Hz cai entre duas raias)", (330, 10))
+    axs[0].text(f[-1] * 0.99, -30, "harmônicas encobertas pelo espalhamento\nda janela retangular", fontsize=7,
+                color=GRAY, ha="right", va="center")
+    # (b) até 50 MHz: f_clk, raia de 0 Hz e as duas maiores componentes
+    f, dbc, fs = dados[1]
+    axs[1].set_xticks(np.arange(0, 51, 10))
+    axs[1].axvline(F_CLK / 1e6, color=INK, ls="--", lw=0.8)
+    axs[1].text(F_CLK / 1e6 + 0.4, 19, "$f_{clk}$", fontsize=8, ha="left", va="center")
+    marca(axs[1], f, dbc, 1.46e6, "{f_mhz} MHz\n{db} dBc", (3.2, -22), esc=1e-6)
+    marca(axs[1], f, dbc, 10.30e6, "{f_mhz} MHz\n{db} dBc", (14.5, -30), esc=1e-6)
+    axs[1].annotate(f"raia de 0 Hz ({db_txt(dbc[0])} dBc): valor do seno durante a janela de "
+                    f"{num(round(2048 / fs * 1e6, 2))} µs", xy=(0.15, dbc[0]), xytext=(13, 10), fontsize=7,
+                    ha="left", va="center", arrowprops=seta)
+    # (c) 10 kHz a 2 525 S/s: a fundamental aparece dobrada em f_a = |f - k fs|; enquanto h f_a < fs/2,
+    # a harmônica h aparece em h f_a
+    f, dbc, fs = dados[2]
+    f_a = abs(s10k["f"] - round(s10k["f"] / fs) * fs)
+    f_a = marca(axs[2], f, dbc, f_a, "fundamental (10 kHz)\nem {f} Hz: {db} dBc", (130, 12))
+    for h, xy_txt in [(3, (380, 12)), (5, (565, 12)), (6, (750, 12))]:
+        marca(axs[2], f, dbc, h * f_a, f"{h}.ª: {{f}} Hz\n{{db}} dBc", xy_txt)
     salvar(fig, "bancada_fft")
 
 
@@ -622,7 +873,7 @@ def bancada() -> None:
     fig_bancada_senos(senos)
     fig_bancada_formas()
     fig_bancada_cruzamento([senos[3], sub[0], sub[2]])
-    fig_bancada_fft()
+    fig_bancada_fft(senos[1], senos[3])
     for ponto, nome in TELAS:  # telas do osciloscópio, inteiras, para o apêndice
         shutil.copyfile(BANCADA / ponto / nome / f"{nome}.png", OUT / f"osc_{ponto.lower()}_{nome}.png")
         print(f"  figuras/osc_{ponto.lower()}_{nome}.png")
@@ -727,14 +978,14 @@ def main() -> None:
     fig_roda_fase()
     fig_relogio_fase()
     fig_modelo_dac0800()
-    sfdr = fig_espectros()
+    fig_zoh_filtro()  # substitui fig_espectros (antiga Figura 3), mantida acima mas não mais usada
     fig_sistema()
     fig_hierarquia()
+    fig_out_mux_diagrama()
     fig_luts()
     fig_filtro()
     fig_spice(*ler_spice())
     bancada()
-    print(f"  (SFDR da simulação numérica: {sfdr:.1f} dBc)")
     print("Copiando:")
     tb = ROOT / "fpga" / "testbenches" / "figuras"
     for nome in TESTBENCHES:

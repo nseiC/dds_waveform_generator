@@ -56,12 +56,12 @@ O truncador (\cod{truncator}) não tem lógica: a visão RTL (Figura~\ref{fig:rt
 
 \section{Multiplexador de saída}
 
-O multiplexador de saída (\cod{out\_mux}) foi inferido como oito multiplexadores de quatro entradas, um por bit, todos controlados por \cod{sel} (Figura~\ref{fig:rtl_mux}). A Figura~\ref{fig:tb_mux} mostra a saída seguindo a entrada escolhida para cada código.
+O multiplexador de saída (\cod{out\_mux}) foi inferido como oito multiplexadores de quatro entradas, um por bit, todos controlados por \cod{sel}. A Figura~\ref{fig:rtl_mux} redesenha a estrutura que a visão RTL do Quartus mostra: o multiplexador \(i\) recebe o bit \(i\) de cada uma das quatro entradas e entrega o bit \(i\) de \cod{qout}. A entrada da onda triangular manteve o nome \cod{q\_saw}, dado nas primeiras versões do projeto. A Figura~\ref{fig:tb_mux} mostra a saída seguindo a entrada escolhida para cada código.
 
 \begin{figure}
-	\caption{Visão RTL do multiplexador de saída (\cod{out\_mux}).}
+	\caption{Estrutura do multiplexador de saída (\cod{out\_mux}) inferida pelo Quartus, redesenhada a partir da visão RTL: oito multiplexadores de quatro entradas, um por bit, com a seleção \cod{sel} comum.}
 	\label{fig:rtl_mux}
-	\includegraphics[width=0.45\textwidth]{./figuras/rtl_out_mux}
+	\includegraphics[width=0.8\textwidth]{./figuras/out_mux_diagrama}
 	\fonteautoria
 \end{figure}
 
@@ -110,22 +110,12 @@ O sincronizador de \eng{reset} (\cod{reset\_sync}) é uma cadeia de três \eng{f
 
 \section{Registradores de controle}
 
-A Figura~\ref{fig:rtl_regs} mostra os registradores de controle (\cod{control\_registers}) no RTL: (a) as portas do bloco e (b) a lógica interna, com os registradores de configuração e os multiplexadores que os atualizam conforme a instrução. A Figura~\ref{fig:tb_regs} mostra a decodificação dos primeiros comandos do \eng{testbench}: frequência, forma de onda e escritas na tabela, cada uma com um pulso de um \eng{clock} em \cod{lut\_we}.
+A Figura~\ref{fig:rtl_regs} mostra as portas dos registradores de controle (\cod{control\_registers}) na visão RTL. A lógica interna, formada pelos registradores de configuração e pelos multiplexadores que os atualizam conforme a instrução, tem dezenas de elementos e não fica legível no tamanho da página, por isso não foi reproduzida. O comportamento dessa lógica aparece na Figura~\ref{fig:tb_regs}, que mostra a decodificação dos primeiros comandos do \eng{testbench}: frequência, forma de onda e escritas na tabela, cada uma com um pulso de um \eng{clock} em \cod{lut\_we}.
 
 \begin{figure}
-	\caption{Visão RTL dos registradores de controle (\cod{control\_registers}): (a) portas do bloco; (b) lógica interna.}
+	\caption{Visão RTL dos registradores de controle (\cod{control\_registers}): portas do bloco.}
 	\label{fig:rtl_regs}
-	\begin{minipage}[b]{0.62\textwidth}
-		\centering
-		\includegraphics[height=6.5cm]{./figuras/rtl_control_registers_2}\\[2pt]
-		{\smallfont (a)}
-	\end{minipage}%
-	\hfill
-	\begin{minipage}[b]{0.34\textwidth}
-		\centering
-		\includegraphics[height=6.5cm]{./figuras/rtl_control_registers_1}\\[2pt]
-		{\smallfont (b)}
-	\end{minipage}
+	\includegraphics[width=0.55\textwidth]{./figuras/rtl_control_registers_2}
 	\fonteautoria
 \end{figure}
 

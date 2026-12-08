@@ -224,7 +224,7 @@ def read_mif(path: Path) -> np.ndarray:
 def luts_figure(theme: str) -> None:
     t = THEMES[theme]
     lut_dir = ROOT / "fpga" / "lut"
-    tables = [("Seno (sine_LUT)", "sine_1024x8.mif"), ("Triângulo (saw_LUT)", "triangle_1024x8.mif"),
+    tables = [("Seno (sine_LUT)", "sine_1024x8.mif"), ("Triangular (saw_LUT)", "triangle_1024x8.mif"),
               ("Sinc (sinc_LUT)", "sinc_1024x8.mif"), ("ECG sintético (arbitrária)", "ecg_1024x8.mif")]
     fig, axes = plt.subplots(1, 4, figsize=(11, 2.6), sharey=True)
     fig.patch.set_alpha(0)

@@ -8,7 +8,7 @@ Protocolo (IR de 2 bits, DR de 18 bits, instance index 0):
 
     IR 00  nenhuma operação
     IR 01  frequência em Hz (18 bits, 0 a 262 143)
-    IR 10  forma de onda (2 bits de baixo): 00 seno, 01 rampa, 10 sinc, 11 arbitrária
+    IR 10  forma de onda (2 bits de baixo): 00 seno, 01 triangular, 10 sinc, 11 arbitrária
     IR 11  escrita na LUT arbitrária: addr(17..8) & dado(7..0)
 
 Exemplo::
@@ -60,7 +60,7 @@ LUT_DEPTH = 1024
 LUT_WIDTH = 8
 
 IR_NOP, IR_FREQ, IR_SEL, IR_LUT = 0, 1, 2, 3
-WAVEFORMS = {"Seno": 0, "Rampa": 1, "Sinc": 2, "Arbitrária": 3}
+WAVEFORMS = {"Seno": 0, "Triangular": 1, "Sinc": 2, "Arbitrária": 3}
 
 
 class DdsJtagError(Exception):

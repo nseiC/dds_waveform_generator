@@ -114,7 +114,7 @@ A quantização da amostra em 8 bits limita a relação sinal-ruído a cerca de
 | `out_mux.vhd` | Seleciona a forma: `00` seno, `01` triangular, `10` sinc, `11` arbitrária |
 | `output_register.vhd` | Amostra registrada para o DAC; no reset, código 128 (0 V) |
 | `dac_clock.vhd` | Clock de 10 MHz no pino do DAC, por um registrador DDR (`altddio_out`) |
-| `sine_LUT`, `saw_LUT`, `sinc_LUT` (`.vhd/.qip/.cmp`) | ROMs 1024 × 8 (`altsyncram`), inicializadas pelos `.mif` |
+| `sine_LUT`, `saw_LUT`, `sinc_LUT` (`.vhd/.qip/.cmp`) | ROMs 1024 × 8 (`altsyncram`), inicializadas pelos `.mif`; `saw_LUT` guarda a onda triangular (nome herdado de uma versão anterior) |
 | `arbitrary_LUT` (`.vhd/.qip/.cmp`) | RAM 1024 × 8 de duas portas: escrita pelo PC, leitura pela fase; começa com o ECG |
 | `PLL` (`.vhd/.qip/.cmp/.ppf`) | ALTPLL: 50 MHz → 10 MHz |
 | `jtag.qsys`, `jtag/` | Virtual JTAG (Platform Designer), IR de 2 bits |
@@ -161,7 +161,7 @@ Todas têm 1024 amostras de 8 bits em offset binary, com o zero do sinal no cód
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../docs/img/luts-dark.svg">
-  <img src="../docs/img/luts-light.svg" alt="Conteúdo das quatro tabelas: seno, triângulo, sinc e ECG sintético" width="100%">
+  <img src="../docs/img/luts-light.svg" alt="Conteúdo das quatro tabelas: seno, triangular, sinc e ECG sintético" width="100%">
 </picture>
 
 | Arquivo | Conteúdo | Uso |
@@ -170,6 +170,7 @@ Todas têm 1024 amostras de 8 bits em offset binary, com o zero do sinal no cód
 | `triangle_1024x8.mif` | Onda triangular (subida e descida linear), em fase com o seno | ROM `saw_LUT` |
 | `sinc_1024x8.mif` | `round(128 + 127·sinc((k−512)/64))`, janela x ∈ [−8, 8) | ROM `sinc_LUT` |
 | `ecg_1024x8.mif` | ECG sintético estocástico (modelo ECGSYN) | Conteúdo inicial da RAM `arbitrary_LUT` |
+| `gerar_ecg.py` | Rotina que gera o `ecg_1024x8.mif` (só biblioteca padrão; semente 2026) | `python3 fpga/lut/gerar_ecg.py` reproduz o MIF byte a byte |
 | `teste_bits_1a4.txt`, `teste_bits_todos.txt` | Trechos que alternam um bit de cada vez em torno do código 128 | Teste dos pesos dos bits do DAC, enviado pela GUI ([resultados](../analog/resultados/README.md#teste-dos-pesos-dos-bits)) |
 
 <details>
@@ -182,6 +183,15 @@ três EDOs acopladas com as ondas P, Q, R, S e T como gaussianas na fase, interv
 estocásticos com espectro bimodal (ondas de Mayer a 0,1 Hz e arritmia sinusal respiratória
 a 0,25 Hz, razão LF/HF = 0,5) e ruído de medida. Parâmetros: 120 bpm médios, desvio de
 3 bpm, ruído de 0,015 mV, semente 2026.
+
+A rotina é [`lut/gerar_ecg.py`](lut/gerar_ecg.py): uma implementação própria em Python, só com a
+biblioteca padrão, escrita a partir das rotinas MATLAB `ecgsyn.m`, `rrprocess.m` e `derivsecgsyn.m`
+do [PhysioNet](https://physionet.org/content/ecgsyn/1.0.0/). Usa `random.Random(2026)`, RK4 a 512 Hz
+durante 40 s, os θᵢ, aᵢ e bᵢ padrão do ECGSYN ajustados pela frequência cardíaca, escala de −0,4 a
+1,2 mV e ruído uniforme de ±0,015 mV. `python3 fpga/lut/gerar_ecg.py` regrava o `ecg_1024x8.mif`
+idêntico, byte a byte, ao do repositório (conferido com Python 3.12 e 3.14). Como o gerador
+aleatório e a integração diferem do código original, a mesma semente no ECGSYN em MATLAB não
+reproduz a tabela.
 
 A tabela contém **2 batimentos por período** (RR de 0,502 s e 0,496 s), recortados no segmento
 TP para emendar sem descontinuidade. Assim, com **f = 1 Hz** no DDS, a saída é um ECG de
@@ -209,7 +219,10 @@ O PC usa o `quartus_stp` (`device_virtual_ir_shift` / `device_virtual_dr_shift`)
    tck (3,7 µs a 6 MHz); a travessia leva 0,4 µs.
 3. **`control_registers`**: aplica o comando. A escrita na LUT é um pulso de 1 clock na porta de
    escrita da RAM, que é separada da porta de leitura: a forma arbitrária continua saindo
-   enquanto a LUT é reescrita.
+   enquanto a LUT é reescrita. Durante o envio, porém, a saída mistura trechos da tabela antiga
+   e da nova, e no ciclo em que leitura e escrita caem no mesmo endereço a amostra lida não tem
+   valor garantido (`read_during_write_mode_mixed_ports = DONT_CARE`). Para trocar a tabela sem
+   esses efeitos, selecione outra forma durante o envio e volte à arbitrária depois.
 
 O LED verde `LEDG[1]` muda de estado a cada comando aceito, e `LEDG[0]` acende com o PLL
 travado.
@@ -222,7 +235,7 @@ travado.
 | `rst_n` | PIN_M23 | KEY[0] (apertado = reset) | 3,3-V LVTTL |
 | `dac[0]` … `dac[7]` | PIN_AB21, Y17, AC21, Y16, AD21, AE16, AD15, AE15 | GPIO[2] … GPIO[9] (LSB … MSB), para J1 da placa analógica | 3,3-V LVTTL |
 | `dac_clk` | PIN_AC15 | GPIO[1], clock de 10 MHz do DAC | 3,3-V LVTTL |
-| `dac_gnd` | PIN_AB22 | GPIO[0] em '0', referência de terra no cabo | 3,3-V LVTTL |
+| `dac_gnd` | PIN_AB22 | GPIO[0], saída fixa em '0' herdada do código legado; não vai à placa e não é terra | 3,3-V LVTTL |
 | `led_locked` | PIN_E21 | LEDG[0] | 2,5 V |
 | `led_cmd` | PIN_E22 | LEDG[1] | 2,5 V |
 
@@ -245,7 +258,9 @@ O caminho de cada bit, do pino do FPGA ao DAC0800. As entradas do DAC0800 são n
 | — | `dac_gnd` | PIN_AB22 | GPIO[0] | 1 | — | — |
 
 No JP5, os pinos 12 e 30 são GND, e os pinos 11 (5 V) e 29 (3,3 V) são alimentação. Os pinos
-ímpares ficam numa fileira e os pares na outra.
+ímpares ficam numa fileira e os pares na outra. Nos pinos 1 a 10 o pino n é o GPIO[n − 1]; nos
+pinos 13 a 28, GPIO[n − 3]; nos pinos 31 a 40, GPIO[n − 5]. O pino 1 (`dac_gnd`) é uma saída
+em '0' e não vai à placa analógica; o terra comum entre as placas não passa por ele.
 
 <table>
   <tr>
@@ -254,7 +269,7 @@ No JP5, os pinos 12 e 30 são GND, e os pinos 11 (5 V) e 29 (3,3 V) são aliment
   </tr>
   <tr>
     <td align="center"><sub>Atribuição dos pinos no Pin Planner do Quartus</sub></td>
-    <td align="center"><sub>Conector JP5 (GPIO) da DE2-115, do manual da Terasic: o pino <i>n</i> é o GPIO[<i>n</i> − 1]</sub></td>
+    <td align="center"><sub>Conector JP5 (GPIO) da DE2-115, do manual da Terasic: nos pinos 1 a 10, o pino <i>n</i> é o GPIO[<i>n</i> − 1]</sub></td>
   </tr>
 </table>
 

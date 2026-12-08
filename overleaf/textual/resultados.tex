@@ -2,7 +2,7 @@
 
 Este capítulo apresenta os resultados da síntese do projeto digital no \ac{fpga}, da verificação por simulação, da simulação da placa analógica e dos ensaios em bancada, discutindo cada um.
 
-\section{Síntese e análise de tempo}
+\section{Síntese e análise de tempo}\label{sec:sintese}
 
 O projeto foi compilado no Quartus Prime 18.1 Lite para o EP4CE115F29C7. A Tabela~\ref{tab:recursos} mostra os recursos usados. O gerador ocupa menos de 1\% dos elementos lógicos do \ac{fpga}. Os 32\,768~bits de memória correspondem às quatro tabelas de \(1024 \times 8\)~bits, e os quatro multiplicadores de \(9 \times 9\)~bits são os da conversão de frequência da Equação~(\ref{eq:ftw}). Os registradores de saída do barramento do \ac{dac} e o registrador de taxa dupla do seu \eng{clock} foram efetivamente alocados nos elementos de entrada e saída, junto aos pinos.
 
@@ -21,15 +21,15 @@ O projeto foi compilado no Quartus Prime 18.1 Lite para o EP4CE115F29C7. A Tabel
 	\fonteautoria
 \end{table}
 
-A Tabela~\ref{tab:tempo} resume a análise de tempo, no modelo mais lento do dispositivo (1,2~V e 85~°C). A lógica acionada pelo \eng{clock} de 10~MHz poderia operar a até 100,28~MHz, uma margem de dez vezes, e a lógica acionada pelo \eng{clock} do \ac{jtag}, a até 29,49~MHz, contra os 6~MHz máximos do USB-Blaster. Todas as folgas são positivas, e nenhum caminho ficou sem restrição de tempo.
+A Tabela~\ref{tab:tempo} resume a análise de tempo, no modelo mais lento do dispositivo (1,2~V e 85~°C). Os dois \eng{clocks} foram analisados com a restrição de 10~MHz, ou período de 100~ns. O \eng{clock} de 10~MHz sai do \ac{pll} e é derivado, no arquivo \ac{sdc}, dos 50~MHz da placa; a lógica acionada por ele poderia operar a até 100,28~MHz, uma margem de dez vezes. O \eng{clock} do \ac{jtag} (\cod{tck}) não é criado no arquivo \ac{sdc} do projeto, que apenas o declara assíncrono em relação aos demais e define atrasos de 3~ns nos pinos \cod{tdi}, \cod{tms} e \cod{tdo}. Os 10~MHz vêm das restrições que o Quartus acrescenta junto com o \eng{hub} do Virtual \ac{jtag}. O caminho crítico desse \eng{clock} é o da saída \cod{tdo}: o dado muda na borda de descida do \cod{tck} e é lido na borda de subida, e por isso dispõe de meio período, 50~ns. Esse caminho consome 16,96~ns, o que deixa a folga de 33,0~ns, e a frequência máxima é \(1/(2 \times 16{,}96~\text{ns}) = 29{,}49\)~MHz. Na operação, o USB-Blaster aciona o \cod{tck} a no máximo 6~MHz; nessa frequência, a folga do mesmo caminho seria de cerca de 66~ns. Todas as folgas são positivas, e nenhum caminho ficou sem restrição de tempo.
 
 \begin{table}
 	\caption{Resultado da análise de tempo (modelo lento, 85~°C).}
 	\label{tab:tempo}
-	\begin{tabular}{l c c c}\toprule
-		\eng{Clock} & Frequência máxima & Folga de \eng{setup} & Folga de \eng{hold}\\\midrule
-		10~MHz (\ac{pll}) & 100,28~MHz & 90,0~ns & 0,32~ns\\
-		\cod{tck} (\ac{jtag}) & 29,49~MHz & 33,0~ns & 0,40~ns\\\bottomrule
+	\begin{tabular}{l c c c c}\toprule
+		\eng{Clock} & Restrição & Frequência máxima & Folga de \eng{setup} & Folga de \eng{hold}\\\midrule
+		10~MHz (\ac{pll}) & 10~MHz (100~ns) & 100,28~MHz & 90,0~ns & 0,32~ns\\
+		\cod{tck} (\ac{jtag}) & 10~MHz (100~ns) & 29,49~MHz & 33,0~ns & 0,40~ns\\\bottomrule
 	\end{tabular}
 	\fonteautoria
 \end{table}
@@ -40,7 +40,7 @@ A análise de metaestabilidade do Quartus identificou duas cadeias sincronizador
 
 Os 16 \eng{testbenches} da Tabela~\ref{tab:testbenches} terminaram sem nenhum erro. A execução completa leva cerca de 2,5~min em um computador pessoal; os mais demorados são o do conversor de frequência (\cod{tb\_frequency\_\allowbreak translator}), que percorre as \(2^{18}\) entradas, e o \cod{tb\_DDS}, que simula o modelo do \ac{pll}. As figuras de simulação desta seção e das seguintes foram desenhadas a partir dos sinais gravados nessas simulações. Antes de cada uma, uma figura mostra o bloco correspondente no RTL Viewer do Quartus, que desenha o circuito inferido a partir do \ac{vhdl} no nível de transferência entre registradores (\eng{Register Transfer Level}, \acs{rtl})\acuse{rtl}, depois da análise e elaboração do projeto. Os blocos menores, que não são discutidos aqui, têm a visão \acs{rtl} e a simulação reunidas no Apêndice~\ref{ap:blocos}.
 
-\subsection{Conversão de frequência}
+\subsection{Conversão de frequência}\label{sec:verif_ftw}
 
 No RTL, o conversor de frequência é um único multiplicador, \cod{Mult0}, entre a frequência de 18~bits e a constante \(K\) de 33~bits (\cod{33'h1ad7f29ac}), como mostra a Figura~\ref{fig:rtl_ftw}. Dos 51~bits do produto, os bits 50 a 24 formam a palavra de sintonia; o deslocamento da Equação~(\ref{eq:ftw}) não gera lógica.
 
@@ -104,7 +104,7 @@ A Figura~\ref{fig:tb_lut} mostra, para cada memória, o valor lido em cada um do
 	\fonteautoria
 \end{figure}
 
-\subsection{Núcleo DDS}
+\subsection{Núcleo DDS}\label{sec:verif_core}
 
 A Figura~\ref{fig:rtl_core} mostra o núcleo no RTL, com os três blocos ligados em sequência: acumulador de fase, tabelas e registrador de saída.
 
@@ -277,7 +277,7 @@ A Figura~\ref{fig:spice_fft} mostra o espectro dos dois pontos, calculado pelo L
 
 \section{Ensaios em bancada}\label{sec:bancada}
 
-A faixa de frequência completa, de 0 a 262\,143~Hz, foi verificada na simulação digital (Seção~\ref{sec:verif_sistema}). Em bancada, a saída da placa foi medida até 10~kHz e a saída do subtrator até 30~kHz. A Figura~\ref{fig:bancada} mostra a montagem: a DE2-115, a placa analógica ligada ao conector de expansão, as fontes de \(\pm15\)~V e +10~V e o osciloscópio. Uma medição preliminar da placa analógica, feita em 3 de setembro de 2026 com o código legado (Seção~\ref{sec:legado}), registrou na saída um seno de 100,0~Hz com 5,08~V de pico a pico; dessa medição só foi guardada uma fotografia da tela do osciloscópio, e por isso ela não é analisada aqui.
+Por simulação, a faixa de frequência completa, de 0 a 262\,143~Hz, foi verificada por partes. A conversão de frequência foi testada em todas as \(2^{18}\) entradas inteiras (Seção~\ref{sec:verif_ftw}); o núcleo \acs{dds}, em trechos que incluem a troca de 100~kHz para 262\,143~Hz (Seção~\ref{sec:verif_core}); e o sistema completo, em 1, 50 e 100~kHz (Seção~\ref{sec:verif_sistema}). Em bancada, a senoide foi medida até 10~kHz na saída da placa e até 30~kHz na saída do subtrator; acima dessas frequências, a faixa foi verificada apenas em simulação. A Figura~\ref{fig:bancada} mostra a montagem: a DE2-115, a placa analógica ligada ao conector de expansão, as fontes de \(\pm15\)~V e +10~V e o osciloscópio.
 
 \begin{figure}
 	\caption{Montagem de bancada.}
@@ -288,7 +288,7 @@ A faixa de frequência completa, de 0 a 262\,143~Hz, foi verificada na simulaç�
 
 \subsection{Condições dos ensaios}
 
-Os ensaios com o código final foram feitos em 5 de outubro de 2026, com a frequência e a forma de onda escolhidas pela interface gráfica. As telas do osciloscópio indicam 6 de outubro porque o relógio do instrumento estava adiantado em um dia. As medidas usaram um osciloscópio Tektronix TBS1102B, de 100~MHz, 2~GS/s e 8~bits, em modo de amostragem simples e com acoplamento AC. Em cada medida foram salvos a tela e os 2500 pontos do canal em um arquivo de valores separados por vírgula (\eng{Comma-Separated Values}, \acs{csv})\acuse{csv}; as formas de onda das figuras desta seção foram desenhadas a partir desses arquivos. As telas estão no Apêndice~\ref{ap:osciloscopio}, e os arquivos, na pasta \cod{analog/resultados/} do repositório.
+Os ensaios com o código final foram feitos em 5 de outubro de 2026, com a frequência e a forma de onda escolhidas pela interface gráfica. As telas do osciloscópio indicam 6 de outubro porque o relógio do instrumento estava adiantado em um dia. As medidas usaram um osciloscópio Tektronix TBS1102B, de 100~MHz, 2~GS/s e 8~bits, em modo de amostragem simples e com acoplamento AC. Em cada medida foram salvos a tela e os pontos do canal (2500 amostras nas capturas no tempo e 1024 raias nas \acsp{fft}) em um arquivo de valores separados por vírgula (\eng{Comma-Separated Values}, \acs{csv})\acuse{csv}; as formas de onda das figuras desta seção foram desenhadas a partir desses arquivos. As telas estão no Apêndice~\ref{ap:osciloscopio}, e os arquivos, na pasta \cod{analog/resultados/} do repositório.
 
 Os valores calculados a partir dos pontos vêm do \eng{script} \cod{docs/gerar\_figuras\_tcc.py}, que ajusta aos pontos de cada captura, por mínimos quadrados, um nível contínuo, a fundamental e as harmônicas até a 15.ª. A frequência da fundamental é procurada a até \(\pm50\)~ppm da frequência gerada, a tolerância esperada das bases de tempo; como cada captura tem poucos períodos, esse ajuste serve para posicionar o seno ideal, e a frequência medida é a do contador do osciloscópio. A amplitude é a da fundamental ajustada; a \ac{thd} soma as harmônicas da 2.ª à 15.ª; e a \ac{sinad} compara a fundamental com todo o restante do sinal. As \acp{fft} mostradas adiante são as calculadas pelo próprio osciloscópio, com janela retangular.
 
@@ -309,7 +309,7 @@ As capturas a seguir foram feitas depois da correção. Para conferir, o desvio 
 
 \subsection{Frequência e formas de onda}
 
-A Tabela~\ref{tab:bancada} resume as medidas de seno nos dois pontos. A frequência gerada é a que o \ac{fpga} produz de fato, \(M f_{clk}/2^{32}\), com \(M\) calculado pela Equação~(\ref{eq:ftw}); a medida é a do contador do osciloscópio, de seis dígitos. A tabela traz também a amplitude de pico a pico da fundamental ajustada, a \ac{sinad} e a \ac{thd}, calculadas a partir dos pontos de cada captura. A diferença entre o maior e o menor ponto da captura é cerca de 1,6\,\% maior que a amplitude da fundamental, pois inclui o ruído e as harmônicas: em 100~Hz, 684 contra 673~mV. Todas as medidas ficaram entre 0,7 e 12~ppm acima da frequência gerada, a maioria com cerca de 10~ppm. Esse desvio comum a todas as frequências é a diferença entre o oscilador de 50~MHz da DE2-115 e a base de tempo do osciloscópio, ambos com tolerância dessa ordem. A conversão de frequência, portanto, não acrescenta erro mensurável. Em 10~Hz o contador não mede, mas o ajuste de um seno aos pontos deu 9,99779~Hz, em acordo com os 9,99775~Hz previstos. Nessa frequência, o truncamento da palavra de sintonia, de até 2,33~mHz, fica visível: 225~ppm abaixo dos 10~Hz pedidos.
+A Tabela~\ref{tab:bancada} resume as medidas de seno nos dois pontos. A frequência gerada é a que o \ac{fpga} produz de fato, \(M f_{clk}/2^{32}\), com \(M\) calculado pela Equação~(\ref{eq:ftw}); a medida é a do contador do osciloscópio, de seis dígitos. A tabela traz também a amplitude de pico a pico da fundamental ajustada, a \ac{sinad} e a \ac{thd}, calculadas a partir dos pontos de cada captura. A diferença entre o maior e o menor ponto da captura é cerca de 1,6\,\% maior que a amplitude da fundamental, pois inclui o ruído e as harmônicas: em 100~Hz, 684 contra 673~mV. Todas as medidas ficaram entre 0,7 e 12~ppm acima da frequência gerada. Entre 1 e 30~kHz, a resolução do contador é de 3 a 10~ppm, da ordem do próprio desvio. Em 100~Hz, a resolução é de 1~ppm, mas as leituras variam mais que isso: com a mesma palavra de sintonia, a senoide, a onda triangular e a sinc ficaram 9,7, 0,7 e 8,7~ppm acima da frequência gerada. Como o oscilador de 50~MHz da DE2-115 e a base de tempo do osciloscópio não foram medidos separadamente, esses dados não permitem atribuir o desvio a um ou a outro. Eles mostram que a conversão de frequência não acrescenta erro maior que cerca de 12~ppm, valor que fica dentro da exatidão típica de \(\pm51\)~ppm do contador do osciloscópio (Seção~\ref{sec:medicao}). Em 10~Hz o contador não mede, mas o ajuste de um seno aos pontos deu 9,99779~Hz, em acordo com os 9,99775~Hz previstos. Nessa frequência, o truncamento da palavra de sintonia, de até 2,33~mHz, fica visível: 225~ppm abaixo dos 10~Hz pedidos.
 
 \begin{table}
 	\caption{Medidas de seno em bancada, na saída e no subtrator.}
@@ -340,7 +340,7 @@ A \acs{sinad}, que compara a fundamental com todo o restante (harmônicas, ruíd
 
 No subtrator, a amplitude foi de 2,1~V de pico a pico, cerca de metade dos 3,97~V calculados para a corrente de escala completa de 1,99~mA em 1~k\(\Omega\) (Tabela~\ref{tab:spice}). Os resistores da referência, R1 e R2, são de 5~k\(\Omega\), como na simulação, o que manteria \(I_{REF}\) em 2~mA. A tensão de referência e os resistores do subtrator montados não foram medidos, e a causa dessa diferença não foi identificada.
 
-A Figura~\ref{fig:bancada_formas} mostra as demais formas de onda em 100~Hz: a onda triangular, a função sinc e a forma arbitrária, com a tabela do \ac{ecg} que a memória carrega ao ligar. Essa tabela tem dois batimentos por período, e por isso o contador mediu 199,998~Hz. Na onda triangular e na sinc, o contador mediu 99,9985 e 99,9993~Hz, também a menos de 10~ppm da frequência gerada.
+A Figura~\ref{fig:bancada_formas} mostra as demais formas de onda em 100~Hz: a onda triangular, a função sinc e a forma arbitrária, com a tabela do \ac{ecg} que a memória carrega ao ligar. Essa tabela tem dois batimentos por período, e por isso o contador mediu 199,998~Hz. Na onda triangular e na sinc, o contador mediu 99,9985 e 99,9993~Hz, 0,7 e 8,7~ppm acima da frequência gerada.
 
 \begin{figure}
 	\caption{Demais formas de onda medidas na saída da placa, em 100~Hz.}
@@ -351,15 +351,15 @@ A Figura~\ref{fig:bancada_formas} mostra as demais formas de onda em 100~Hz: a o
 
 \subsection{Espectro}
 
-A Figura~\ref{fig:bancada_fft} mostra os espectros calculados pelo osciloscópio na saída, com 1024 pontos e janela retangular, normalizados pela maior componente:
+A Figura~\ref{fig:bancada_fft} mostra os espectros da saída calculados pelo próprio osciloscópio. Cada \acs{fft} é calculada a partir de 2048 amostras, com janela retangular, e o osciloscópio exporta 1024 raias, de 0 à metade da taxa de amostragem, em dBV, isto é, em decibéis em relação a 1~V eficaz. A taxa de amostragem de cada espectro foi obtida do arquivo exportado, multiplicando o intervalo entre raias por 2048; a tela mostra apenas o valor nominal arredondado. Os níveis da figura estão em dBc, em relação à amplitude da fundamental ajustada na captura no tempo de mesma frequência (Tabela~\ref{tab:bancada}): para o seno de 100~Hz, os 673~mV de pico a pico correspondem a \(-12{,}5\)~dBV. Os espectros não foram normalizados pela maior raia porque, em (b), a maior raia é a de 0~Hz, e não a fundamental. Os três painéis mostram:
 \begin{description}
-	\item[Até 2,5~kHz] --- (a), o seno de 100~Hz amostrado a 5~kS/s: a fundamental e o espalhamento da janela retangular, que encobre as harmônicas;
-	\item[Até 50~MHz] --- (b), o mesmo seno amostrado a 100~MS/s. A faixa inclui as imagens em torno de \(f_{clk}\), mas nenhuma componente passou de \(-45{,}6\)~dBc (em 1,46~MHz), e as demais ficaram abaixo de \(-46\)~dBc, perto do piso do instrumento. As imagens em \(f_{clk} \pm f_{out}\), que a simulação previu em \(-119\)~dBc, ficam abaixo desse piso;
-	\item[Seno de 10~kHz a 2,5~kS/s] --- (c), abaixo da taxa de Nyquist. A fundamental aparece dobrada em 101~Hz, \(|10\,000 - 4 \cdot 2\,525|\), e as harmônicas da distorção discutida a seguir aparecem em 303, 505 e 606~Hz e acima. É o mesmo fenômeno das imagens do \acs{dds}, causado aqui pela amostragem do instrumento.
+	\item[Até 2,5~kHz] --- (a), o seno de 100~Hz amostrado a 5\,050,5~S/s (a tela indica 5,00~kS/s). As raias ficam a cada 2,47~Hz, e os 100~Hz caem entre duas delas; por isso, a raia mais alta, em 101,1~Hz, fica 3,3~dB abaixo da fundamental, perto dos 3,1~dB que a janela retangular tira de uma componente nessa posição. O espalhamento da janela encobre as harmônicas;
+	\item[Até 50~MHz] --- (b), o mesmo seno amostrado a 100~MS/s. A \acs{fft} vai até 50~MHz, com raias de 48,8~kHz, e inclui \(f_{clk}\). Com 2048 amostras, a janela dura 20,48~\(\mu\)s, 0,2\,\% do período de 100~Hz. Assim, o seno não é resolvido, e a raia de 0~Hz mostra o valor do sinal durante a janela, próximo do nível de disparo, e não a fundamental. As maiores componentes estão em 1,46~MHz, em \(-45{,}3\)~dBc, e em 10,30~MHz, em \(-45{,}7\)~dBc. Com exceção das duas raias seguintes à de 0~Hz (49 e 98~kHz, em \(-50{,}5\) e \(-51{,}3\)~dBc), as demais ficam abaixo de \(-52\)~dBc, e a maior parte das raias está no limite inferior da tela, \(-68{,}5\)~dBc, cerca de 23~dB abaixo das duas maiores componentes. A origem dessas duas componentes não foi identificada; como seu nível é da ordem da faixa dinâmica do osciloscópio de 8~bits (Seção~\ref{sec:medicao}), elas podem vir do próprio instrumento. As duas raias mais próximas de \(f_{clk} = 10\)~MHz, em 9,96 e 10,01~MHz, ficaram no limite inferior da tela: as imagens em \(f_{clk} \pm f_{out}\), que a simulação em 1~kHz previu em \(-119\)~dBc (Seção~\ref{sec:spice}), ficam abaixo de \(-68{,}5\)~dBc e não podem ser vistas com esse instrumento;
+	\item[Até 1,26~kHz] --- (c), uma demonstração do \eng{aliasing} do próprio osciloscópio. O seno de 10~kHz foi amostrado a 2\,525,25~S/s (a tela indica 2,50~kS/s), muito abaixo da taxa de Nyquist de 20~kS/s. Com a frequência medida pelo contador, 10\,000,1~Hz, a fundamental aparece rebatida em \(|10\,000{,}1 - 4 \times 2\,525{,}25| \approx 100{,}9\)~Hz, na raia de 101,1~Hz. A harmônica de ordem \(k\) da distorção discutida a seguir aparece em cerca de \(k \times 100{,}9\)~Hz; a 3.ª, a 5.ª e a 6.ª, por exemplo, têm picos em 302, 504 e 605~Hz. É o mesmo fenômeno das imagens do \acs{dds}, causado aqui pela amostragem do instrumento.
 \end{description}
 
 \begin{figure}
-	\caption{Espectros da saída da placa calculados pelo osciloscópio: (a) seno de 100~Hz, até 2,5~kHz; (b) seno de 100~Hz, até 50~MHz; (c) seno de 10~kHz amostrado a 2,5~kS/s.}
+	\caption{Espectros da saída da placa calculados pelo osciloscópio, em relação à fundamental ajustada no tempo: (a) seno de 100~Hz amostrado a 5\,050,5~S/s, até 2,5~kHz; (b) seno de 100~Hz amostrado a 100~MS/s, até 50~MHz; (c) seno de 10~kHz amostrado a 2\,525,25~S/s, demonstração do \eng{aliasing} do osciloscópio.}
 	\label{fig:bancada_fft}
 	\includegraphics[width=\textwidth]{./figuras/bancada_fft}
 	\fonteautoria

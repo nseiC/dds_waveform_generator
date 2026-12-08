@@ -195,11 +195,11 @@ do osciloscópio de cada medida estão em [`resultados/`](resultados/README.md).
 
 | Medida | Resultado |
 |---|---|
-| Frequência | 0,7 a 12 ppm acima da calculada pela FTW, um desvio comum às referências de tempo da placa e do osciloscópio |
+| Frequência | 0,7 a 12 ppm acima da calculada pela FTW, da ordem da resolução do contador e dentro da sua exatidão típica (±51 ppm); o desvio não foi separado entre o oscilador da placa e a base de tempo do osciloscópio |
 | Seno de 10 Hz a 1 kHz na saída | THD de −43 a −50 dBc e SINAD de 34 a 37 dB, limitados pelo osciloscópio de 8 bits |
 | Seno de 10 kHz na saída | distorção nos cruzamentos por zero, THD de −17,3 dBc |
 | Seno de 10 kHz no subtrator | limpo, THD de −46,8 dBc |
-| Espectro até 50 MHz | nenhum espúrio acima de −45,6 dBc |
+| Espectro até 50 MHz | maiores componentes em 1,46 MHz (−45,3 dBc) e 10,30 MHz (−45,7 dBc), de origem não identificada; as imagens em torno de 10 MHz ficam abaixo do limite da tela (−68,5 dBc) |
 | Amplitude no subtrator | 2,1 V<sub>pp</sub>, cerca de metade dos 3,97 V<sub>pp</sub> calculados |
 
 <table>
