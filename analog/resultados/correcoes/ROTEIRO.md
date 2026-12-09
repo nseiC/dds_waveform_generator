@@ -472,3 +472,49 @@ A análise é minha:
 - decomposição da SINAD.
 
 Com isso eu reescrevo as Seções 3.7 e 4.6 e as figuras.
+
+---
+
+## Etapa 3A: filtro em montagem aranha, com gerador de funções (acrescentada em 09/12/2026)
+*Responde a K47, K36, K37 e K31 com o filtro fora da placa, e ao O33 por comparação com o filtro da placa.*
+
+Contexto: o autor montou o mesmo filtro em protoboard e ele não apresentou a distorção vista na placa. A causa atribuída é o **layout do filtro na placa**: C1 e C2 longe do U1B, com trilhas longas nos nós de alta impedância, perto do barramento de dados. Esta etapa documenta isso com medida.
+
+**Antes de montar:** meça com o multímetro os dois resistores (esperado 390 Ω) e, se ele medir capacitância, os dois capacitores (esperado 2,2 nF). Anote o TL07x usado (marcação completa) e o **modelo do gerador de funções**.
+
+**Montagem:** uma seção do TL074 como seguidor; R7 e R9 em série na entrada não inversora; C2 do nó R7/R9 até a saída; C1 da entrada não inversora ao terra. Tudo junto, com terminais curtos. Desacoplamento de 100 nF em +15 V e −15 V, no próprio pino do CI, e um ponto de terra único.
+
+**Medição:** CH1 na **entrada do filtro** (no próprio R7, e não no conector do gerador, porque a saída de 50 Ω do gerador forma divisor com a entrada do filtro); CH2 na **saída** (pino do seguidor). As duas pontas em 10X, DC, mesma escala sempre que possível, Average 16, Single antes de salvar. Gerador com seno de ~2 Vpp, a mesma amplitude da saída do subtrator.
+
+- [ ] **Calibração:** as duas pontas no mesmo ponto (entrada), em 1 kHz e em 262 kHz → Save All de cada.
+- [ ] **Varredura:** Save All em cada frequência; anote também o Pk-Pk dos dois canais e a frequência do contador.
+
+| f | Razão esperada | Ganho | Fase | Pasta |
+|---|---|---|---|---|
+| 1 kHz | 1,000 | 0,00 dB | −0,6° | |
+| 5 kHz | 0,999 | −0,01 dB | −3,1° | |
+| 10 kHz | 0,997 | −0,03 dB | −6,2° | |
+| 20 kHz | 0,989 | −0,10 dB | −12,3° | |
+| 50 kHz | 0,932 | −0,61 dB | −30,2° | |
+| 80 kHz | 0,843 | −1,48 dB | −46,7° | |
+| 100 kHz | 0,775 | −2,22 dB | −56,7° | |
+| 120 kHz | 0,705 | −3,04 dB | −65,8° | |
+| 150 kHz | 0,605 | −4,37 dB | −77,9° | |
+| 185,5 kHz | 0,500 | −6,02 dB | −90,0° | |
+| 200 kHz | 0,462 | −6,70 dB | −94,3° | |
+| 230 kHz | 0,394 | −8,09 dB | −102,2° | |
+| 262 kHz | 0,334 | −9,53 dB | −109,4° | |
+| 300 kHz | 0,277 | −11,2 dB | −116,5° | |
+| 400 kHz | 0,177 | −15,0 dB | −130,2° | |
+| 500 kHz | 0,121 | −18,4 dB | −139,3° | |
+| 700 kHz | 0,066 | −23,7 dB | −150,3° | |
+| 1 MHz | 0,033 | −29,6 dB | −159,0° | |
+| 2 MHz | 0,0085 | −41,4 dB | −169,4° | |
+
+Acima de 300 kHz o CH2 fica pequeno. Baixe a escala dele para o sinal ocupar a tela e, depois, repita a calibração com as duas pontas na entrada **nas escalas usadas**. Com o TL074 (≈ 3 MHz de GBW), a fase acima de ~150 kHz sai alguns graus mais atrasada que a da tabela (cerca de −95° em 185,5 kHz). Perto de 1 a 2 MHz, um Sallen-Key com amplificador real costuma parar de atenuar (o sinal passa pelo C2 até a saída). Se isso aparecer, é um resultado, não um erro.
+
+- [ ] **Distorção em 10 kHz (comparação com a placa):** seno de 10 kHz, ~2 Vpp, CH2 na saída, 50 µs/div, **Sample** → Save All. Esperado: sem os picos no cruzamento por zero.
+- [ ] **Mesmo ponto na placa:** com a placa ligada, seno de 10 kHz pelo gerador DDS, **nó B** (pino 7 do TL074, saída do filtro da placa), ponta 10X, 50 µs/div, Sample → Save All. É o par "com o layout" × "sem o layout".
+- [ ] **Degrau (opcional):** onda quadrada de 1 kHz e ~0,5 Vpp na entrada, CH1 entrada, CH2 saída, 2,5 µs/div, Average 64. Esperado: subida de 10 a 90 % em ~2,9 µs, sem sobressinal.
+
+Salve em `analog/resultados/correcoes/03_filtro_aranha/`, uma subpasta por frequência.

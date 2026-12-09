@@ -234,42 +234,47 @@ Por fim, o \eng{testbench} \cod{tb\_DDS} simula a entidade do topo, com o \ac{pl
 
 \section{Simulação da placa analógica}\label{sec:spice}
 
-A simulação no LTspice cobre 5~ms, ou cinco períodos do seno de 1~kHz produzido pelo \ac{vhdl}. A Figura~\ref{fig:spice_tempo}(a) mostra a tensão na saída do conversor corrente-tensão e na saída final, depois do ganho, do filtro e do \eng{buffer}; a inversão de fase entre as duas vem do amplificador inversor. A Tabela~\ref{tab:spice} compara os valores obtidos com os calculados no Capítulo~\ref{cap:metodologia}, e todos coincidem. A tensão correspondente ao código 128 não é exatamente zero: como \(I_{FS} = I_{REF} \cdot 255/256\), pela Equação~(\ref{eq:dac0800}), o código 128 dá \(I_{OUT} - \overline{I_{OUT}} = I_{REF}/256\), ou 7,81~mV na saída do conversor.
+A simulação no LTspice apresentada nesta seção é a mais próxima da placa. Ela foi refeita com os valores montados da Tabela~\ref{tab:componentes}: resistores de 499~\(\Omega\) no conversor corrente-tensão, 390~\(\Omega\) e 2,2~nF no filtro Sallen-Key e 5~k\(\Omega\) na referência do \acs{dac}, o que fixa \(I_{REF} = 2\)~mA. No esquemático da placa, esses componentes são R3 a R6, R7, R9, C1 e C2, e R1 e R2; a simulação usa designadores próprios. Ela substitui a primeira simulação, de outubro de 2026, feita com valores de componentes diferentes dos da placa (Seção~\ref{sec:placa_analogica}), cujos resultados deixaram de ser usados. A simulação cobre 5~ms, ou cinco períodos do seno de 1~kHz produzido pelo \ac{vhdl} (999,9983~Hz), e dela foram exportadas as tensões de dois nós: a saída do conversor corrente-tensão e a saída filtrada. Entre os dois nós há um estágio inversor de ganho próximo de \(-1\), e por isso a saída filtrada é a do conversor filtrada e invertida. \pendente{Confirmar no TCC.asc a ordem dos estágios, o ajuste do potenciômetro, o modelo dos amplificadores e a ligação das saídas do \acs{dac}.}
+
+Os valores simulados desta seção foram calculados pelo \eng{script} \cod{docs/\allowbreak gerar\_figuras\_tcc.py} a partir da exportação do LTspice. Como o LTspice grava os pontos com passo de tempo variável, as duas tensões foram reamostradas a 100~MS/s, por interpolação linear. A cada uma foram ajustados, por mínimos quadrados, um nível contínuo, a fundamental e as harmônicas até a 15.ª, com o mesmo método usado nos ensaios em bancada (Seção~\ref{sec:bancada}). A Figura~\ref{fig:spice_tempo}(a) mostra as duas tensões ao longo dos 5~ms, e a Tabela~\ref{tab:spice} compara os valores obtidos com os calculados a partir dos componentes montados (Tabela~\ref{tab:calculados}), escritos com a convenção de sinal da simulação.
 
 \begin{table}
-	\caption{Valores obtidos na simulação do circuito analógico.}
+	\caption{Valores obtidos na simulação da placa analógica, com os componentes montados, e calculados.}
 	\label{tab:spice}
 	\begin{tabular}{l c c}\toprule
 		Grandeza & Simulado & Calculado\\\midrule
-		Corrente de escala completa do \acs{dac} & 1,99~mA & 1,992~mA\\
-		Excursão do conversor corrente-tensão & \(-1{,}976\) a \(+1{,}991\)~V & \(-1{,}977\) a \(+1{,}992\)~V\\
-		Tensão do código 128 no conversor & 7,81~mV & 7,81~mV\\
-		Ganho do estágio inversor & \(-1{,}19999\) & \(-1{,}2\)\\
-		Excursão da saída & 4,760~V de pico a pico & 4,763~V de pico a pico\\
-		Frequência & 1,000~kHz & 999,998~Hz\\
-		Atraso do filtro em 1~kHz & 321~ns & 317~ns\\\bottomrule
+		Corrente de escala completa do \acs{dac}, \(I_{FS}\) & --- & 1,992~mA\\
+		Excursão no conversor, códigos 1 a 255 & \(-0{,}988\) a \(+0{,}996\)~V & \(-0{,}986\) a \(+0{,}994\)~V\\
+		Tensão do código 128 no conversor & \(+3{,}90\)~mV & \(+3{,}90\)~mV\\
+		Fundamental no conversor, de pico a pico & 1,984~V & 1,981~V\\
+		Fundamental na saída filtrada, de pico a pico & 1,995~V & ---\\
+		Ganho do conversor à saída filtrada & \(-1{,}006\) & ---\\
+		Frequência & 999,998~Hz & 999,998~Hz\\
+		Atraso do conversor à saída filtrada, em 1~kHz & 1,762~\(\mu\)s & 1,716~\(\mu\)s\\\bottomrule
 	\end{tabular}
 	\fonteautoria
 \end{table}
 
-A Figura~\ref{fig:spice_tempo}(b) mostra o efeito do filtro de reconstrução em uma subida do seno. Antes do filtro, a saída é uma escada: em 1~kHz, cada código dura cerca de 1~\(\mu\)s e cada degrau tem 18,75~mV, um \ac{lsb} multiplicado pelo ganho. Depois do filtro, as transições ficam suavizadas e atrasadas em 321~ns. Esse atraso concorda com o atraso de grupo de um filtro de segunda ordem em baixa frequência, \(1/(Q\,\omega_0) \approx 317\)~ns, e não depende da forma de onda.
+Como na primeira simulação, as duas saídas do \acs{dac} chegam ao conversor na ordem inversa da placa, e a tensão simulada é a da Equação~(\ref{eq:vdif}) com o sinal trocado, \(R\,(I_{OUT} - \overline{I_{OUT}})\), em que \(R = 499~\Omega\). Pela Equação~(\ref{eq:dac0800}), \(I_{OUT} - \overline{I_{OUT}} = I_{REF}\,(2n - 255)/256\), em que \(n\) é o código. Por isso, o código 128, o código médio da tabela do seno, não dá tensão nula, e sim \(R\,I_{REF}/256 = 3{,}90\)~mV, positivos na simulação e negativos na placa; a troca só inverte o sinal e não altera os demais resultados. O valor simulado da Tabela~\ref{tab:spice} é o do início da simulação, quando a tabela está no endereço 0, que contém o código 128. A excursão da Tabela~\ref{tab:spice} considera só os códigos 1 a 255, os que aparecem na tabela do seno, e a fundamental calculada vem da amplitude dessa tabela, de 127,03 códigos. As tensões simuladas no conversor ficam cerca de 0,15\,\% acima das calculadas. O ganho entre o conversor e a saída filtrada, de módulo 1,006, depende do ajuste do potenciômetro na simulação, e por isso não tem valor calculado na tabela.
+
+A Figura~\ref{fig:spice_tempo}(b) mostra uma subida do seno antes e depois do filtro; para facilitar a comparação, a saída filtrada aparece com o sinal trocado. Antes do filtro, a saída é uma escada. Para o seno de 1~kHz, cada endereço da tabela permanece ativo, em média, por 0,98~\(\mu\)s, isto é, 1~ms dividido pelos 1024 endereços. Os intervalos reais são múltiplos do período de \eng{clock} de 100~ns (9 ou 10 \eng{clocks}), e endereços vizinhos podem conter o mesmo código, que então permanece por mais tempo. Cada degrau de um código vale \(2R\,I_{REF}/256 = 7{,}8\)~mV na saída do conversor, pois o código seguinte acrescenta \(I_{REF}/256\) a uma saída do \acs{dac} e retira o mesmo valor da outra. Na saída filtrada, a variação correspondente a um código fica multiplicada pelo módulo do ganho do caminho, 1,006 nesta simulação; na placa, ela depende do ajuste do estágio de ganho (U1C, com R10 e VR1). Depois do filtro, as transições ficam suavizadas e atrasadas em 1,762~\(\mu\)s. Um Sallen-Key de ganho unitário com \(Q = 0{,}5\) tem, em baixa frequência, o atraso de grupo \(1/(Q\,\omega_0) = 2/\omega_0\), em que \(\omega_0 = 2\pi f_0\) é a sua frequência angular natural; com \(f_0 = 185{,}5\)~kHz, o filtro montado sozinho daria 1,716~\(\mu\)s. Os cerca de 46~ns a mais na simulação são compatíveis com a banda finita dos amplificadores. Esse atraso não depende da forma de onda.
 
 \begin{figure}
-	\caption{Simulação da placa analógica para o seno de 1~kHz: (a) saídas do conversor corrente-tensão e do circuito; (b) detalhe de uma subida, antes e depois do filtro.}
+	\caption{Simulação da placa analógica para o seno de 1~kHz: (a) saída do conversor corrente-tensão e saída filtrada, invertida; (b) detalhe de uma subida antes e depois do filtro, com o sinal da saída filtrada trocado.}
 	\label{fig:spice_tempo}
 	\includegraphics[width=\textwidth]{./figuras/spice_tempo}
 	\fonteautoria
 \end{figure}
 
-A Figura~\ref{fig:spice_fft} mostra o espectro dos dois pontos, calculado pelo LTspice com resolução de 200~Hz e normalizado pela componente de 1~kHz. Aparecem três grupos de componentes, todos previstos no Capítulo~\ref{cap:teoria}:
+A Figura~\ref{fig:spice_fft} mostra o espectro dos dois nós, calculado pelo mesmo \eng{script} a partir das tensões reamostradas: uma \ac{fft} dos 5~ms completos, com janela de Hann \cite{harris1978}, o que dá resolução de 200~Hz, normalizada pela componente de 1~kHz. Os níveis das harmônicas citados a seguir vêm do ajuste no tempo, e os das imagens, da \ac{fft}. Aparecem três grupos de componentes, todos previstos no Capítulo~\ref{cap:teoria}:
 \begin{description}
-	\item[Harmônicas] --- principalmente ímpares, com a maior, a 9.ª, em \(-73{,}4\)~dBc, e distorção harmônica total, da 2.ª à 10.ª, de \(-70{,}9\)~dBc. Elas vêm da quantização em 8~bits: como o período tem exatamente 1024 amostras, o erro de quantização se repete a cada período e se concentra em harmônicas, em vez de se espalhar como ruído. O filtro não as altera, pois estão dentro da banda passante;
-	\item[Imagens da tabela] --- em \(1024 f_{out} \pm f_{out}\) (1,023 e 1,025~MHz). Em 1~kHz, a saída é uma escada de 1024 degraus por período, atualizada a 1,024~MHz, e a Equação~(\ref{eq:zoh}) passa a valer com essa taxa no lugar de \(f_{clk}\). Essa é a maior componente indesejada: \(-60{,}5\)~dBc antes do filtro, em acordo com o limite de \(6{,}02\,P\) da Equação~(\ref{eq:sfdr}), e \(-67{,}0\)~dBc depois, pois o filtro atenua cerca de 6~dB em \(f_0\), como esperado para \(Q = 0{,}5\);
-	\item[Imagens do \eng{clock}] --- em \(f_{clk} \pm f_{out}\), em \(-96\)~dBc antes do filtro e \(-119\)~dBc depois, já próximas do piso numérico da simulação. Nesse ponto, a envoltória sinc da Equação~(\ref{eq:zoh}) vale cerca de \(f_{out}/f_{clk}\), ou \(-80\)~dB, e as transições do \acs{dac} e a banda limitada dos amplificadores atenuam um pouco mais.
+	\item[Harmônicas] --- principalmente ímpares, com a maior, a 9.ª, em \(-73{,}3\)~dBc, e distorção harmônica total de \(-70{,}3\)~dBc nos dois nós, calculada pela Equação~(\ref{eq:thd}) com as harmônicas da 2.ª à 15.ª, a mesma faixa usada nos ensaios em bancada; somadas só até a 10.ª, seriam \(-70{,}8\)~dBc. Elas vêm da quantização em 8~bits: como cada período percorre as mesmas 1024 amostras da tabela, o erro de quantização se repete a cada período e se concentra em harmônicas, em vez de se espalhar como ruído. O filtro não as altera, pois estão dentro da banda passante. A \ac{sinad} é de 49,1~dB no conversor, perto do limite de 49,9~dB de um conversor ideal de 8~bits, dado pela Equação~(\ref{eq:snr}), e sobe para 57,7~dB na saída filtrada, porque o filtro retira a energia dos degraus acima da banda;
+	\item[Imagens da tabela] --- em \(1024 f_{out} \pm f_{out}\) (1,023 e 1,025~MHz). Em 1~kHz, a saída é uma escada de 1024 degraus por período, atualizada a 1,024~MHz, e a Equação~(\ref{eq:zoh}) passa a valer com essa taxa no lugar de \(f_{clk}\). Essa é a maior componente indesejada no conversor, em \(-60{,}4\)~dBc, em acordo com o limite de \(6{,}02\,P = 60{,}2\)~dBc da Equação~(\ref{eq:sfdr}). Na saída filtrada, ela cai para \(-92{,}1\)~dBc, cerca de 32~dB abaixo;
+	\item[Imagens do \eng{clock}] --- em \(f_{clk} \pm f_{out}\), em \(-92{,}4\)~dBc no conversor e \(-132\)~dBc na saída filtrada, já perto do piso numérico da simulação. Nesse ponto, a envoltória sinc da Equação~(\ref{eq:zoh}) vale cerca de \(f_{out}/f_{clk}\), ou \(-80\)~dB, e as transições do \acs{dac} e a banda limitada dos amplificadores atenuam um pouco mais.
 \end{description}
 
 \begin{figure}
-	\caption{Espectro da simulação da placa analógica para o seno de 1~kHz, antes e depois do filtro de reconstrução.}
+	\caption{Espectro da simulação da placa analógica para o seno de 1~kHz, na saída do conversor corrente-tensão e na saída filtrada, calculado por \acs{fft} de 5~ms com janela de Hann.}
 	\label{fig:spice_fft}
 	\includegraphics[width=\textwidth]{./figuras/spice_fft}
 	\fonteautoria
@@ -277,7 +282,7 @@ A Figura~\ref{fig:spice_fft} mostra o espectro dos dois pontos, calculado pelo L
 
 \section{Ensaios em bancada}\label{sec:bancada}
 
-Por simulação, a faixa de frequência completa, de 0 a 262\,143~Hz, foi verificada por partes. A conversão de frequência foi testada em todas as \(2^{18}\) entradas inteiras (Seção~\ref{sec:verif_ftw}); o núcleo \acs{dds}, em trechos que incluem a troca de 100~kHz para 262\,143~Hz (Seção~\ref{sec:verif_core}); e o sistema completo, em 1, 50 e 100~kHz (Seção~\ref{sec:verif_sistema}). Em bancada, a senoide foi medida até 10~kHz na saída da placa e até 30~kHz na saída do subtrator; acima dessas frequências, a faixa foi verificada apenas em simulação. A Figura~\ref{fig:bancada} mostra a montagem: a DE2-115, a placa analógica ligada ao conector de expansão, as fontes de \(\pm15\)~V e +10~V e o osciloscópio.
+Por simulação, a faixa de frequência completa, de 0 a 262\,143~Hz, foi verificada por partes. A conversão de frequência foi testada em todas as \(2^{18}\) entradas inteiras (Seção~\ref{sec:verif_ftw}); o núcleo \acs{dds}, em trechos que incluem a troca de 100~kHz para 262\,143~Hz (Seção~\ref{sec:verif_core}); e o sistema completo, em 1, 50 e 100~kHz (Seção~\ref{sec:verif_sistema}). Em bancada, a senoide foi medida até 10~kHz na saída da placa e até 30~kHz na saída do subtrator, e o filtro de reconstrução, ensaiado em separado, foi medido de 1 a 300~kHz (Seção~\ref{sec:bancada_filtro}); acima dessas frequências, a faixa foi verificada apenas em simulação. A Figura~\ref{fig:bancada} mostra a montagem: a DE2-115, a placa analógica ligada ao conector de expansão, as fontes de \(\pm15\)~V e +10~V e o osciloscópio.
 
 \begin{figure}
 	\caption{Montagem de bancada.}
@@ -297,9 +302,72 @@ Foram medidos dois pontos da placa:
 	\item[Saída] --- a saída do seguidor de tensão (U1D), onde antes ficava o estágio classe AB e que é hoje a saída do circuito, com o potenciômetro de ganho ajustado para cerca de 0,67~V de pico a pico;
 	\item[Subtrator] --- a saída do amplificador de diferenças que converte as correntes do \acs{dac} em tensão (U1A), logo após o conversor.
 \end{description}
-Durante as medidas, o resistor de realimentação do subtrator (R6) tinha um capacitor de 460~pF em paralelo, acrescentado como teste para atenuar os picos de chaveamento do \acs{dac}. Ele põe um polo em 346~kHz nessa realimentação, sem efeito nas frequências medidas.
+Durante as medidas, o resistor de realimentação do subtrator, R6 do esquemático da placa (Figura~\ref{fig:pcb_esquematico}), tinha um capacitor de 460~pF em paralelo, acrescentado como teste para atenuar os picos de chaveamento do \acs{dac}. Com os 499~\(\Omega\) de R6, ele põe um polo em 693~kHz nessa realimentação. Como só a corrente \(\overline{I_{OUT}}\) passa por R6, o capacitor age sobre metade do sinal: na saída do subtrator, a atenuação é de 0,07~dB em 100~kHz e de 0,43~dB em 262\,143~Hz, e é desprezível nas frequências medidas, até 30~kHz (Seção~\ref{sec:placa_analogica}).
 
-\subsection{Diagnóstico do barramento do \acs{dac}}
+Uma sessão complementar de medidas foi feita em 8 de dezembro de 2026, com a mesma placa e o mesmo osciloscópio, ainda com o capacitor de 460~pF em R6. Nela foram medidas as tensões de alimentação e de referência, a corrente de referência e a transferência estática do \acs{dac} e do subtrator (Seção~\ref{sec:bancada_estatico}), e foi observado um evento de distorção perto do meio da escala (Seção~\ref{sec:bancada_evento}). Os instrumentos novos foram um multímetro de bancada Minipa MDM-8145A e duas fontes Instrutherm FA-3030: os dois canais de uma delas forneceram os \(\pm15\)~V, e um canal da outra, os +10~V da referência (Apêndice~\ref{ap:instrumentos}). Os arquivos dessa sessão, com as fotos do multímetro, as telas e os pontos do osciloscópio, estão na pasta \cod{analog/resultados/correcoes/} do repositório. As medidas de outubro não foram refeitas e são apresentadas, como foram obtidas, nas Seções~\ref{sec:bancada_barramento} a~\ref{sec:bancada_cruzamento}.
+
+Em 9 de dezembro de 2026, o filtro de reconstrução foi ensaiado sozinho, primeiro na própria placa e depois em \eng{protoboard}, com um gerador de funções Politerm POL-40MAX, também do tipo \acs{dds}, de até 25~MHz, na entrada (Seções~\ref{sec:bancada_origem} e~\ref{sec:bancada_filtro}). Os arquivos da resposta em frequência estão na pasta \cod{analog/resultados/correcoes/03\_filtro/} do repositório.
+
+\subsection{Alimentação, referência e transferência estática}\label{sec:bancada_estatico}
+
+Com a placa ligada, as tensões de alimentação foram medidas com o multímetro nos conectores e nos pinos dos dois circuitos integrados, e as de referência, nos pinos 14 e 15 do \acs{dac} (Tabela~\ref{tab:alimentacao}). Nos pinos, as alimentações ficaram a até 2~mV das medidas nos conectores. As entradas de referência, \(V_{REF+}\) (pino 14) e \(V_{REF-}\) (pino 15), ficaram a poucos milivolts do terra, como esperado: o amplificador de referência do DAC0800 mantém o pino 14 no potencial do pino 15, que vai ao terra por R1. O mostrador da fonte de \(\pm15\)~V indicou 0,01~A em cada canal.
+
+\begin{table}
+	\caption{Tensões de alimentação e de referência medidas na placa analógica em 8 de dezembro de 2026.}
+	\label{tab:alimentacao}
+	\begin{tabular}{l l r}\toprule
+		Ponto & Tensão & Medido\\\midrule
+		Conector J3 & alimentação de +15~V & \(+14{,}985\)~V\\
+		Conector J4 & alimentação de \(-15\)~V & \(-15{,}024\)~V\\
+		Conector J5 & referência de +10~V & \(+10{,}123\)~V\\
+		TL074, pino 4 & alimentação positiva & \(+14{,}986\)~V\\
+		TL074, pino 11 & alimentação negativa & \(-15{,}023\)~V\\
+		DAC0800, pino 13 & alimentação positiva & \(+14{,}983\)~V\\
+		DAC0800, pino 3 & alimentação negativa & \(-15{,}024\)~V\\
+		DAC0800, pino 14 & \(V_{REF+}\) & 2,8~mV\\
+		DAC0800, pino 15 & \(V_{REF-}\) & 3,7~mV\\
+		Resistor R2 & queda de tensão sobre R2 & 10,140~V\\\bottomrule
+	\end{tabular}
+	\fonteautoria
+\end{table}
+
+A corrente que sai da fonte de +10~V passa toda por R2, ligado do conector J5 ao pino 14, e entra no \acs{dac} como \(I_{REF}\). Com a queda de 10,140~V sobre R2 e o seu valor nominal, de 5~k\(\Omega\), \(I_{REF} = 10{,}140~\mathrm{V}/5~\mathrm{k}\Omega = 2{,}028\)~mA, 1,4\,\% acima dos 2~mA do projeto. O resistor não foi medido \pendente{Atualizar \(I_{REF}\) com o valor medido de R2 (etapa 7 do roteiro)}. A queda lida sobre R2 ficou 20~mV acima da diferença entre as leituras em J5 e no pino 14, de 10,120~V; com essa diferença, \(I_{REF}\) seria de 2,024~mA \pendente{Conferir as leituras de J5 e de R2, que diferem em 20~mV, embora R2 ligue o J5 ao pino 14.}.
+
+Para a transferência estática, a forma arbitrária foi carregada com tabelas que repetem o mesmo código nas 1024 posições (\cod{fpga/lut/teste\_dc\_0.txt} a \cod{teste\_dc\_255.txt}), e o multímetro leu a tensão contínua na saída do subtrator para oito códigos. Pelas Equações~(\ref{eq:dac0800}) e~(\ref{eq:vdif}), essa tensão é
+\begin{equation}\label{eq:va_codigo}
+	V_{dif} = R\,I_{REF}\,\frac{255 - 2n}{256},
+\end{equation}
+em que \(V_{dif}\) é a tensão na saída do subtrator; \(R\) é o valor comum de R3 a R6, 499~\(\Omega\); \(I_{REF}\) é a corrente de referência; e \(n\) é o código, de 0 a 255. A tensão diminui quando o código aumenta, e cada código vale \(2R\,I_{REF}/256 = 7{,}80\)~mV com \(I_{REF} = 2\)~mA. A Tabela~\ref{tab:estatico} e a Figura~\ref{fig:bancada_estatico} comparam as leituras com a Equação~(\ref{eq:va_codigo}).
+
+\begin{table}
+	\caption{Tensão contínua na saída do subtrator para códigos constantes: medida com o multímetro e prevista com 499~\(\Omega\) e \(I_{REF} = 2\)~mA.}
+	\label{tab:estatico}
+	\begin{tabular}{r r r r}\toprule
+		Código & Medido (V) & Previsto (V) & Desvio da reta pelos extremos (\acs{lsb})\\\midrule
+		0 & \(+1{,}0059\) & \(+0{,}994\) & 0,00\\
+		1 & \(+0{,}9981\) & \(+0{,}986\) & \(+0{,}01\)\\
+		64 & \(+0{,}4994\) & \(+0{,}495\) & \(-0{,}01\)\\
+		127 & \(+0{,}0018\) & \(+0{,}004\) & \(+0{,}10\)\\
+		128 & \(-0{,}0062\) & \(-0{,}004\) & \(+0{,}09\)\\
+		192 & \(-0{,}5134\) & \(-0{,}503\) & \(-0{,}01\)\\
+		254 & \(-1{,}0034\) & \(-0{,}986\) & \(+0{,}06\)\\
+		255 & \(-1{,}0118\) & \(-0{,}994\) & 0,00\\\bottomrule
+	\end{tabular}
+	\fonteautoria
+\end{table}
+
+A excursão entre os códigos 0 e 255 foi de 2,018~V, contra 1,988~V previstos com \(I_{REF} = 2{,}000\)~mA. Pela Equação~(\ref{eq:va_codigo}), essa excursão vale \(R\,I_{REF} \cdot 510/256\), o que dá \(R\,I_{REF} = 1{,}013\)~V e, com 499~\(\Omega\), \(I_{REF} = 2{,}030\)~mA, valor que concorda a 0,1\,\% com os 2,028~mA obtidos da queda sobre R2. Nesta seção, o \acs{lsb} é o degrau médio medido, \(2{,}018~\mathrm{V}/255 = 7{,}91\)~mV. A diferença em relação à reta prevista, que chega a 2,2~\acs{lsb} no código 255, é, portanto, principalmente um erro de ganho, que cresce com a distância ao meio da escala (Figura~\ref{fig:bancada_estatico}(b)), somado ao \eng{offset} citado adiante. A reta ajustada às oito leituras por mínimos quadrados tem inclinação de \(-7{,}912\)~mV por código, e as leituras se afastam dela no máximo 0,07~\acs{lsb}. Em relação à reta que passa pelas leituras dos códigos 0 e 255, que mede a não linearidade integral, o maior desvio é de 0,1~\acs{lsb}. A média das leituras dos códigos 0 e 255, que seria nula sem erro de \eng{offset}, ficou em \(-3{,}0\)~mV, cerca de 0,4~\acs{lsb}. A saída é monotônica nos códigos medidos, pois diminui sempre que o código aumenta, e os degraus foram de 7,8~mV entre os códigos 0 e 1, de 8,0~mV entre 127 e 128, transição em que os oito bits mudam ao mesmo tempo, e de 8,4~mV entre 254 e 255.
+
+\begin{figure}
+	\caption{Transferência estática do \acs{dac} e do subtrator: (a) tensão contínua medida na saída do subtrator e reta prevista com 499~\(\Omega\) e \(I_{REF} = 2\)~mA; (b) desvio de cada leitura em relação à reta prevista e à reta que passa pelos códigos 0 e 255.}
+	\label{fig:bancada_estatico}
+	\includegraphics[width=\textwidth]{./figuras/bancada_estatico}
+	\fonteautoria
+\end{figure}
+
+Durante essas medidas, o osciloscópio, com acoplamento DC, registrou as tensões nos pinos de saída do \acs{dac}: o pino 2, de \(\overline{I_{OUT}}\), ficou em \(-1{,}02\)~V em todos os códigos, e o pino 4, de \(I_{OUT}\), foi de 0~V, no código 0, a \(-2{,}03\)~V, no código 255. Esses valores são coerentes com a ligação do subtrator descrita na Seção~\ref{sec:placa_analogica}, em que o pino 2 fica em \(-R\,I_{FS}\), independente do código, e o pino 4 em \(-2R\,I_{OUT}\). Com \(I_{REF} = 2{,}03\)~mA, seriam \(-1{,}01\) e \(-2{,}02\)~V, diferenças dentro da exatidão de ganho vertical do osciloscópio, de \(\pm3\)\,\% \cite{tektronixtbs1000b}. Em resumo, o \acs{dac} e o subtrator funcionam como projetados, com os resistores de 499~\(\Omega\) e a corrente de referência medida.
+
+\subsection{Diagnóstico do barramento do \acs{dac}}\label{sec:bancada_barramento}
 
 Nos primeiros ensaios, o seno apresentava um serrilhado que crescia com a frequência e se concentrava perto dos cruzamentos por zero. O mesmo efeito aparecia com o código legado, o que apontava para o \eng{hardware}. Para isolar a causa, foram criadas duas tabelas de teste, \cod{teste\_bits\_1a4.txt} e \cod{teste\_bits\_todos.txt} (em \cod{fpga/lut/}), carregadas na memória arbitrária pela interface gráfica. Cada trecho dessas tabelas alterna um único bit em torno do código 128, de modo que a saída mostra um pulso por bit, com altura proporcional ao peso do bit. Em um conversor correto, cada pulso tem o dobro da altura do anterior.
 
@@ -336,9 +404,9 @@ A Figura~\ref{fig:bancada_senos} mostra os senos medidos na saída, com o seno a
 	\fonteautoria
 \end{figure}
 
-A \acs{sinad}, que compara a fundamental com todo o restante (harmônicas, ruído e quantização), ficou entre 34,1 e 37,2~dB até 1~kHz, o que corresponde a um \ac{enob} de 5,4 a 5,9~bits. Esse valor é limitado pela própria medida. Na escala de 100~mV/div, o conversor de 8~bits do osciloscópio tem degraus de 4~mV, e o seu erro de quantização, somado ao do \acs{dac}, cujo \acs{lsb} vale 2,65~mV nesse ponto, já limita a \acs{sinad} a cerca de 45~dB; o restante vem de ruído e da ondulação de 10~MHz. Pelo mesmo motivo, a \acs{thd} medida, de \(-43\) a \(-50\)~dBc, não permite confirmar os \(-70{,}9\)~dBc da simulação, o que exigiria um instrumento de maior resolução.
+A \acs{sinad}, que compara a fundamental com todo o restante (harmônicas, ruído e quantização), ficou entre 34,1 e 37,2~dB até 1~kHz, o que corresponde a um \ac{enob} de 5,4 a 5,9~bits. Esse valor é limitado pela própria medida. Na escala de 100~mV/div, o conversor de 8~bits do osciloscópio tem degraus de 4~mV, e o seu erro de quantização, somado ao do \acs{dac}, cujo \acs{lsb} vale 2,65~mV nesse ponto, já limita a \acs{sinad} a cerca de 45~dB; o restante vem de ruído e da ondulação de 10~MHz. Pelo mesmo motivo, a \acs{thd} medida, de \(-43\) a \(-50\)~dBc, não permite confirmar os \(-70{,}3\)~dBc da simulação (Seção~\ref{sec:spice}), calculados com o mesmo método e a mesma faixa de harmônicas, da 2.ª à 15.ª; isso exigiria um instrumento de maior resolução.
 
-No subtrator, a amplitude foi de 2,1~V de pico a pico, cerca de metade dos 3,97~V calculados para a corrente de escala completa de 1,99~mA em 1~k\(\Omega\) (Tabela~\ref{tab:spice}). Os resistores da referência, R1 e R2, são de 5~k\(\Omega\), como na simulação, o que manteria \(I_{REF}\) em 2~mA. A tensão de referência e os resistores do subtrator montados não foram medidos, e a causa dessa diferença não foi identificada.
+No subtrator, a amplitude da fundamental foi de 2,10 a 2,12~V de pico a pico (Tabela~\ref{tab:bancada}), cerca de metade dos 3,97~V que seriam obtidos com os resistores de 1~k\(\Omega\) da primeira simulação. A causa dessa diferença são os resistores de 499~\(\Omega\) montados na placa (R3 a R6, Tabela~\ref{tab:componentes}): com eles, a excursão calculada para a escala completa, do código 0 ao 255, é de 1,99~V, e a medida estática da Seção~\ref{sec:bancada_estatico} deu 2,018~V. A corrente de referência, medida em 2,03~mA, fica perto do valor de projeto e não explica a diferença. Para o seno, que vai do código 1 ao 255 e cuja fundamental tem 127~códigos de amplitude, a inclinação medida, de 7,91~mV por código, prevê 2,01~V de pico a pico. Os valores de outubro ficam de 4,5 a 5,4\,\% acima disso, um pouco além da exatidão de ganho vertical do osciloscópio, de \(\pm3\)\,\% \cite{tektronixtbs1000b}. Em outubro, a referência de +10~V vinha de outra fonte, e nem essa tensão nem \(I_{REF}\) foram medidas; a diferença restante é compatível com o ajuste dessa fonte somado à exatidão do osciloscópio e é pequena diante do fator de cerca de 2 explicado pelos resistores.
 
 A Figura~\ref{fig:bancada_formas} mostra as demais formas de onda em 100~Hz: a onda triangular, a função sinc e a forma arbitrária, com a tabela do \ac{ecg} que a memória carrega ao ligar. Essa tabela tem dois batimentos por período, e por isso o contador mediu 199,998~Hz. Na onda triangular e na sinc, o contador mediu 99,9985 e 99,9993~Hz, 0,7 e 8,7~ppm acima da frequência gerada.
 
@@ -354,7 +422,7 @@ A Figura~\ref{fig:bancada_formas} mostra as demais formas de onda em 100~Hz: a o
 A Figura~\ref{fig:bancada_fft} mostra os espectros da saída calculados pelo próprio osciloscópio. Cada \acs{fft} é calculada a partir de 2048 amostras, com janela retangular, e o osciloscópio exporta 1024 raias, de 0 à metade da taxa de amostragem, em dBV, isto é, em decibéis em relação a 1~V eficaz. A taxa de amostragem de cada espectro foi obtida do arquivo exportado, multiplicando o intervalo entre raias por 2048; a tela mostra apenas o valor nominal arredondado. Os níveis da figura estão em dBc, em relação à amplitude da fundamental ajustada na captura no tempo de mesma frequência (Tabela~\ref{tab:bancada}): para o seno de 100~Hz, os 673~mV de pico a pico correspondem a \(-12{,}5\)~dBV. Os espectros não foram normalizados pela maior raia porque, em (b), a maior raia é a de 0~Hz, e não a fundamental. Os três painéis mostram:
 \begin{description}
 	\item[Até 2,5~kHz] --- (a), o seno de 100~Hz amostrado a 5\,050,5~S/s (a tela indica 5,00~kS/s). As raias ficam a cada 2,47~Hz, e os 100~Hz caem entre duas delas; por isso, a raia mais alta, em 101,1~Hz, fica 3,3~dB abaixo da fundamental, perto dos 3,1~dB que a janela retangular tira de uma componente nessa posição. O espalhamento da janela encobre as harmônicas;
-	\item[Até 50~MHz] --- (b), o mesmo seno amostrado a 100~MS/s. A \acs{fft} vai até 50~MHz, com raias de 48,8~kHz, e inclui \(f_{clk}\). Com 2048 amostras, a janela dura 20,48~\(\mu\)s, 0,2\,\% do período de 100~Hz. Assim, o seno não é resolvido, e a raia de 0~Hz mostra o valor do sinal durante a janela, próximo do nível de disparo, e não a fundamental. As maiores componentes estão em 1,46~MHz, em \(-45{,}3\)~dBc, e em 10,30~MHz, em \(-45{,}7\)~dBc. Com exceção das duas raias seguintes à de 0~Hz (49 e 98~kHz, em \(-50{,}5\) e \(-51{,}3\)~dBc), as demais ficam abaixo de \(-52\)~dBc, e a maior parte das raias está no limite inferior da tela, \(-68{,}5\)~dBc, cerca de 23~dB abaixo das duas maiores componentes. A origem dessas duas componentes não foi identificada; como seu nível é da ordem da faixa dinâmica do osciloscópio de 8~bits (Seção~\ref{sec:medicao}), elas podem vir do próprio instrumento. As duas raias mais próximas de \(f_{clk} = 10\)~MHz, em 9,96 e 10,01~MHz, ficaram no limite inferior da tela: as imagens em \(f_{clk} \pm f_{out}\), que a simulação em 1~kHz previu em \(-119\)~dBc (Seção~\ref{sec:spice}), ficam abaixo de \(-68{,}5\)~dBc e não podem ser vistas com esse instrumento;
+	\item[Até 50~MHz] --- (b), o mesmo seno amostrado a 100~MS/s. A \acs{fft} vai até 50~MHz, com raias de 48,8~kHz, e inclui \(f_{clk}\). Com 2048 amostras, a janela dura 20,48~\(\mu\)s, 0,2\,\% do período de 100~Hz. Assim, o seno não é resolvido, e a raia de 0~Hz mostra o valor do sinal durante a janela, próximo do nível de disparo, e não a fundamental. As maiores componentes estão em 1,46~MHz, em \(-45{,}3\)~dBc, e em 10,30~MHz, em \(-45{,}7\)~dBc. Com exceção das duas raias seguintes à de 0~Hz (49 e 98~kHz, em \(-50{,}5\) e \(-51{,}3\)~dBc), as demais ficam abaixo de \(-52\)~dBc, e a maior parte das raias está no limite inferior da tela, \(-68{,}5\)~dBc, cerca de 23~dB abaixo das duas maiores componentes. A origem dessas duas componentes não foi identificada; como seu nível é da ordem da faixa dinâmica do osciloscópio de 8~bits (Seção~\ref{sec:medicao}), elas podem vir do próprio instrumento. As duas raias mais próximas de \(f_{clk} = 10\)~MHz, em 9,96 e 10,01~MHz, ficaram no limite inferior da tela: as imagens em \(f_{clk} \pm f_{out}\), que a simulação em 1~kHz previu em \(-132\)~dBc na saída filtrada (Seção~\ref{sec:spice}), ficam abaixo de \(-68{,}5\)~dBc e não podem ser vistas com esse instrumento;
 	\item[Até 1,26~kHz] --- (c), uma demonstração do \eng{aliasing} do próprio osciloscópio. O seno de 10~kHz foi amostrado a 2\,525,25~S/s (a tela indica 2,50~kS/s), muito abaixo da taxa de Nyquist de 20~kS/s. Com a frequência medida pelo contador, 10\,000,1~Hz, a fundamental aparece rebatida em \(|10\,000{,}1 - 4 \times 2\,525{,}25| \approx 100{,}9\)~Hz, na raia de 101,1~Hz. A harmônica de ordem \(k\) da distorção discutida a seguir aparece em cerca de \(k \times 100{,}9\)~Hz; a 3.ª, a 5.ª e a 6.ª, por exemplo, têm picos em 302, 504 e 605~Hz. É o mesmo fenômeno das imagens do \acs{dds}, causado aqui pela amostragem do instrumento.
 \end{description}
 
@@ -365,11 +433,11 @@ A Figura~\ref{fig:bancada_fft} mostra os espectros da saída calculados pelo pr�
 	\fonteautoria
 \end{figure}
 
-\subsection{Distorção no cruzamento por zero}
+\subsection{Distorção no cruzamento por zero}\label{sec:bancada_cruzamento}
 
-Em 10~kHz, a saída se afasta do seno perto de cada passagem pelo código 128, com desvios de até 92~\acs{lsb}, e volta a ele logo depois (Figura~\ref{fig:bancada_cruzamento}(a)). Longe dela, o desvio médio fica abaixo de 10~\acs{lsb}. Essa distorção leva a \acs{thd} da saída a \(-17{,}3\)~dBc. Em 1~kHz, ela aparece apenas como marcas estreitas nos cruzamentos (Figura~\ref{fig:osc_ab_seno_1kHz}) e pesa pouco: a perturbação dura alguns microssegundos, e a fração do período que ela ocupa cresce com a frequência.
+Em 10~kHz, a saída se afasta do seno perto de cada cruzamento por zero, com desvios de até 92~\acs{lsb}, e volta a ele logo depois (Figura~\ref{fig:bancada_cruzamento}(a)). Os desvios aparecem nos dois cruzamentos, mas só do lado em que a saída fica abaixo do seu nível médio, em uma faixa de cerca de 30 códigos; no restante do ciclo, o desvio médio fica abaixo de 10~\acs{lsb}. Nas transições em que sete bits mudam ao mesmo tempo, entre os códigos 63 e 64 e entre 191 e 192, o desvio não aumenta. Essa distorção leva a \acs{thd} da saída a \(-17{,}3\)~dBc. Em 1~kHz, ela aparece apenas como marcas estreitas nos cruzamentos (Figura~\ref{fig:osc_ab_seno_1kHz}) e pesa pouco: a perturbação dura alguns microssegundos, e a fração do período que ela ocupa cresce com a frequência.
 
-No mesmo seno de 10~kHz, a saída do subtrator segue o seno ajustado com desvio médio abaixo de 1~\acs{lsb} em todas as faixas de código, e a sua \acs{thd} é de \(-46{,}8\)~dBc (Figura~\ref{fig:bancada_cruzamento}(b)). No subtrator, outra distorção aparece só em 30~kHz, perto do vale do seno (Figura~\ref{fig:bancada_cruzamento}(c)). A simulação da Seção~\ref{sec:spice} não mostra nenhuma das duas; ela usa amplificadores operacionais genéricos e um modelo do DAC0800 sem picos de chaveamento próprios (Apêndice~\ref{ap:dac0800}). Como a distorção de 10~kHz aparece na saída e não no subtrator, ela surge em um dos estágios seguintes, o filtro, o ganho ou o seguidor, mas o estágio responsável não foi identificado.
+No mesmo seno de 10~kHz, a saída do subtrator segue o seno ajustado com desvio médio abaixo de 1~\acs{lsb} em todas as faixas de código, e a sua \acs{thd} é de \(-46{,}8\)~dBc (Figura~\ref{fig:bancada_cruzamento}(b)). No subtrator, outra distorção aparece só em 30~kHz, perto do vale do seno (Figura~\ref{fig:bancada_cruzamento}(c)). A simulação da Seção~\ref{sec:spice} não mostra nenhuma das duas. Como a distorção de 10~kHz aparece na saída e não no subtrator, ela surge nos estágios seguintes ao subtrator. A sua causa, o amplificador operacional da placa, é discutida na Seção~\ref{sec:bancada_origem}.
 
 \begin{figure}
 	\caption{Um período do seno, com a amplitude normalizada, na saída e no subtrator.}
@@ -377,3 +445,54 @@ No mesmo seno de 10~kHz, a saída do subtrator segue o seno ajustado com desvio 
 	\includegraphics[width=\textwidth]{./figuras/bancada_cruzamento}
 	\fonteautoria
 \end{figure}
+
+\subsection{Evento perto do meio da escala}\label{sec:bancada_evento}
+
+Na sessão de 8 de dezembro, com o seno de 1~kHz (o contador indicou 1,00001~kHz), o osciloscópio registrou dois pontos da placa ao mesmo tempo. No canal 1 ficou o pino 4 do \acs{dac}, saída de \(I_{OUT}\), com ponta 1X, acoplamento AC e 200~mV/div; no canal 2, a saída do subtrator, com ponta 1X, acoplamento DC e 500~mV/div. O disparo foi a borda de subida do canal 1 em \(-120\)~mV. Foram salvas capturas a 1~\(\mu\)s/div e a 500~ns/div em modo de amostragem simples e a 500~ns/div com média de 128 aquisições. A Figura~\ref{fig:bancada_evento} mostra as duas capturas a 500~ns/div, com o tempo contado a partir do disparo.
+
+Antes e depois do evento, a saída do subtrator fica a menos de 10~mV de 0~V, perto dos níveis dos códigos 127 e 128 (Tabela~\ref{tab:estatico}); o evento ocorre, portanto, perto do meio da escala. Ele tem duas fases, uma depois da outra:
+\begin{description}
+	\item[Fase 1] --- de cerca de \(-1{,}3\) a \(-0{,}3\)~\(\mu\)s. O pino 4 desce cerca de 0,99~V, numa curva exponencial com constante de tempo de 0,15 a 0,2~\(\mu\)s, e fica nesse nível por cerca de 1,0~\(\mu\)s. Nesse intervalo, a saída do subtrator quase não se move: varia entre cerca de +20 e \(-60\)~mV;
+	\item[Fase 2] --- a partir de cerca de \(-0{,}3\)~\(\mu\)s. O pino 4 volta rapidamente ao nível anterior e, no mesmo instante, a saída do subtrator cai cerca de 0,52~V. Em seguida, ela volta ao nível anterior em uma rampa linear, de cerca de 0,45~V/\(\mu\)s, que dura cerca de 1,1~\(\mu\)s.
+\end{description}
+O evento não é ruído, pois se repete sem alteração na média de 128 aquisições; ele é determinístico e síncrono com a forma de onda. Também não é o tempo de acomodação do DAC0800, que leva a corrente de saída ao valor final em 100 a 150~ns \cite{ti2013}, enquanto a fase 1 dura cerca de 1~\(\mu\)s. \pendente{Confirmar a forma de onda carregada nessas capturas (o seno ou a tabela \cod{teste\_degrau\_127\_128.txt}). Fora do evento, os dois canais ficam parados, com variação abaixo de 1~mV/\(\mu\)s ao longo de 10~\(\mu\)s, enquanto o seno de 1~kHz, perto do meio da escala, varia cerca de 6~mV/\(\mu\)s.}
+
+\begin{figure}
+	\caption{Evento perto do meio da escala: pino 4 do \acs{dac} (\(I_{OUT}\), acoplamento AC) e saída do subtrator (acoplamento DC), a 500~ns/div, (a) em aquisição simples e (b) com média de 128 aquisições.}
+	\label{fig:bancada_evento}
+	\includegraphics[width=\textwidth]{./figuras/bancada_evento}
+	\fonteautoria
+\end{figure}
+
+A rampa linear da fase 2 é a assinatura de um amplificador operacional no limite da sua taxa máxima de variação da saída (\eng{slew rate}): em vez de acompanhar a entrada, a saída do U1A muda à taxa máxima até alcançar o valor correto. Essa taxa, de cerca de 0,45~V/\(\mu\)s, é cerca de 30 vezes menor que os 13~V/\(\mu\)s do TL074, e a Seção~\ref{sec:bancada_origem} mostra que a limitação é do chip montado na placa. As capturas não incluem o pino 2 do \acs{dac}, e o pino 4 foi registrado com acoplamento AC; por isso, elas não mostram como as duas correntes do \acs{dac} se dividem durante a fase 1.
+
+\subsection{Origem da distorção}\label{sec:bancada_origem}
+
+Para separar o filtro de reconstrução dos demais estágios, em 9 de dezembro ele foi isolado na própria placa, sem o \acs{dac}, sem a ligação à saída do subtrator e sem os estágios seguintes, e excitado pelo gerador POL-40MAX. Com um seno de 60~kHz e 5,88~V de pico a pico na entrada, a saída teve 3,28~V de pico a pico, muito deformada, enquanto o filtro linear daria cerca de 5,3~V de pico a pico, sem deformação. A distorção aumentou com a frequência e com a amplitude. Essa medida foi registrada só em uma foto da tela do osciloscópio.
+
+O resultado se repetiu fora da placa. Montado em \eng{protoboard}, com componentes de mesmo valor nominal, o filtro distorceu com o próprio chip da placa e com outro chip do mesmo lote de compra, e ficou sem distorção com um TL074 do almoxarifado da universidade. A causa, portanto, é o lote de chips comprado, e não a placa nem o seu \eng{layout}. Os chips desse lote têm a marcação TL074CN, mas se comportam como um amplificador de \eng{slew rate} de cerca de 0,45~V/\(\mu\)s, próximo do valor típico do LM324 \cite{ti2025lm324}, que tem a mesma pinagem, e não como um TL074, de 13~V/\(\mu\)s \cite{ti2025tl07x}.
+
+A simulação do filtro montado no LTspice, com a mesma entrada de 60~kHz e 5,88~V de pico a pico, reproduz esse comportamento. Com um amplificador de 13~V/\(\mu\)s, a saída tem 5,35~V de pico a pico e \acs{thd} de 0,001\,\%; com 1~V/\(\mu\)s, a \acs{thd} sobe para 1,3\,\%; e com 0,5~V/\(\mu\)s, a saída cai para 4,09~V de pico a pico, deformada, com \acs{thd} de 12\,\%. Em 10~kHz e 2~V de pico a pico, as três saídas ficam limpas. Para seguir um seno de frequência \(f\) e amplitude de pico \(A\), a saída de um amplificador precisa variar até \(2\pi f A\). Na saída linear do filtro em 60~kHz, com cerca de 2,65~V de pico, isso dá cerca de 1~V/\(\mu\)s, acima do limite do chip; em 10~kHz e 2~V de pico a pico, dá cerca de 0,06~V/\(\mu\)s. Por isso, a distorção cresce com o produto da frequência pela amplitude e vem acompanhada de perda de ganho. Na caracterização da Seção~\ref{sec:bancada_filtro}, feita com o TL074 do almoxarifado, a saída do filtro chegou a variar cerca de 2,7~V/\(\mu\)s sem distorção visível.
+
+Como as quatro seções do chip formam os quatro estágios da placa, o mesmo defeito explica as demais observações: a rampa linear da fase 2 do evento da Seção~\ref{sec:bancada_evento}, na saída do U1A, e a distorção de outubro nos cruzamentos por zero, de um lado só do ciclo (Seção~\ref{sec:bancada_cruzamento}), pela distorção de cruzamento assimétrica do estágio de saída desse tipo de amplificador. Trilhas longas e outros elementos lineares do \eng{layout} não produzem distorção que dependa da amplitude. Todas as medidas da placa apresentadas neste capítulo foram feitas com o chip original. A correção é substituir esse chip, que está em soquete, por um TL074 de procedência confiável e repetir os ensaios da saída \pendente{Confirmar se a placa já recebeu o chip do almoxarifado e, se sim, o resultado da saída em 10~kHz.}. Em uma revisão da placa, aproximar os componentes do filtro do U1B e acrescentar capacitores de desacoplamento de 100~nF junto aos pinos de alimentação são melhorias de projeto, e não correções dessa distorção.
+
+\subsection{Resposta em frequência do filtro de reconstrução}\label{sec:bancada_filtro}
+
+A resposta do filtro de reconstrução foi medida em 9 de dezembro de 2026 no filtro montado em \eng{protoboard}, com os valores da placa, R7 = R9 = 390~\(\Omega\) e C1 = C2 = 2,2~nF, e o TL074 do almoxarifado (Seção~\ref{sec:bancada_origem}), e não na placa, cujo chip distorce. A entrada recebeu um seno de cerca de 5~V de pico (10~V de pico a pico) do gerador POL-40MAX, em 30 frequências espaçadas em escala logarítmica de 1 a 300~kHz. Em cada frequência, o osciloscópio registrou a entrada no canal 1 e a saída no canal 2, e as capturas foram transferidas para o computador pelo programa osklink.
+
+A resposta foi calculada por demodulação síncrona (\eng{lock-in}). Cada captura foi cortada no maior número inteiro de períodos que cabia nela, e o seu nível contínuo foi retirado. Em seguida, cada canal foi multiplicado por um cosseno e por um seno na frequência do gerador, e os produtos foram somados, o que dá o fasor da componente nessa frequência:
+\begin{equation}\label{eq:lockin}
+	V_k = \frac{2}{N}\sum_{n=0}^{N-1} v_k(t_n)\,e^{-j 2\pi f t_n}, \qquad H(f) = \frac{V_2}{V_1},
+\end{equation}
+em que \(v_k(t_n)\) é a amostra \(n\) do canal \(k\), 1 para a entrada e 2 para a saída, já sem o nível contínuo; \(t_n\) é o instante dessa amostra, contado a partir do disparo; \(N\) é o número de amostras do trecho cortado; \(f\) é a frequência do gerador; \(V_k\) é o fasor do canal \(k\), cujo módulo é a amplitude de pico; e \(H(f)\) é a resposta do filtro, cujo módulo, em decibéis, é o ganho e cujo argumento é a fase. Como os dois canais têm a mesma referência de tempo, a fase de \(H(f)\) é o atraso da saída em relação à entrada. Em todos os pontos, a senoide demodulada respondeu por mais de 99,94\,\% da energia da captura, e nenhuma captura saiu cortada pela tela; as ondas ficaram limpas, sem distorção visível.
+
+A Figura~\ref{fig:filtro_medido} compara a resposta medida com a simulação do mesmo filtro no LTspice, em análise de pequenos sinais. O ganho medido cai 3~dB em 121,7~kHz, contra 119,6~kHz no LTspice e 119,4~kHz calculados com os valores nominais (Seção~\ref{sec:placa_analogica}), e a fase passa por \(-90\)° em 176,9~kHz, contra 180,4~kHz no LTspice. Em 300~kHz, o filtro atenua 10,88~dB e atrasa a saída em 122,3°, contra 11,23~dB e 119,1° no LTspice. Até cerca de 90~kHz, a diferença entre a medida e a simulação fica entre \(-0{,}01\) e \(-0{,}05\)~dB no ganho e dentro de \(\pm1\)° na fase. Para os sinais do gerador, a perda do filtro fica em no máximo 0,05~dB até cerca de 10~kHz, e a banda de \(-3\)~dB vai até cerca de 122~kHz.
+
+\begin{figure}
+	\caption{Resposta em frequência do filtro de reconstrução montado em \eng{protoboard}, medida por demodulação síncrona e simulada no LTspice: (a) ganho; (b) fase; (c) diferença entre o medido e o simulado.}
+	\label{fig:filtro_medido}
+	\includegraphics[width=\textwidth]{./figuras/filtro_medido}
+	\fonteautoria
+\end{figure}
+
+Acima de 100~kHz, aparecem dois desvios. O ganho medido fica de 0,1 a 0,34~dB acima do simulado. A partir de cerca de 34~kHz, a escala vertical do canal 2 foi mudada, e os dois canais não foram calibrados entre si nessas escalas; por isso, não é possível separar um erro de ganho entre os canais da tolerância dos componentes. A fase medida fica mais atrasada que a simulada, até 3,3° em 300~kHz, o que é compatível com a banda finita do TL074. A curva do LTspice coincide, a menos de 0,2°, com a calculada para um Sallen-Key cujo amplificador tem produto ganho-banda de 10~MHz, o dos modelos genéricos da primeira simulação; com os cerca de 3~MHz do TL074 \cite{ti2025tl07x}, o mesmo cálculo dá 5,4° a mais em 300~kHz \pendente{Confirmar o modelo de amplificador usado na simulação do filtro no LTspice.}. A varredura não chega às imagens em torno de \(f_{clk}\), cuja atenuação, de cerca de 69~dB pelo cálculo, não foi medida \pendente{Incluir a varredura até 2~MHz da montagem aranha (etapa 3A do roteiro), se for feita.}.

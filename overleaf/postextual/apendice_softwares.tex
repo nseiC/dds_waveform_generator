@@ -8,7 +8,7 @@ O Altium Designer foi usado no esquemático e no \eng{layout} da placa analógic
 
 O Visual Studio Code, da Microsoft, foi o editor do código \ac{vhdl}, dos \eng{scripts} e da interface em Python e do texto deste trabalho.
 
-O assistente de inteligência artificial Claude, da Anthropic, foi usado por meio do Claude Code, ferramenta de programação assistida que roda no terminal e tem acesso aos arquivos do projeto. Sob a orientação e a revisão do autor, o assistente escreveu a maior parte do código \ac{vhdl} da versão final e dos \eng{testbenches}, os \eng{scripts} das figuras, a interface gráfica e a documentação do repositório, redigiu versões do texto deste trabalho e auxiliou na análise das medidas. São do autor a concepção e as especificações do gerador, o código legado, o projeto, a simulação e a montagem da placa analógica, os ensaios em bancada e a revisão final de todo o conteúdo, pelo qual o autor responde. \pendente{Confirmar a divisão de tarefas.} A participação do assistente não é expressa por um percentual único, porque não há base objetiva para ele: o histórico do repositório registra a coautoria do assistente nos \eng{commits}, mas não mede o esforço de cada parte nem registra a montagem da placa, as medições ou a escrita do código legado, anterior ao repositório.
+O assistente de inteligência artificial Claude, da Anthropic, foi usado por meio do Claude Code, ferramenta de programação assistida que roda no terminal e tem acesso aos arquivos do projeto. Sob a orientação e a revisão do autor, o assistente escreveu os \eng{testbenches}, os \eng{scripts} das figuras, a interface gráfica e a documentação do repositório, redigiu versões do texto deste trabalho e auxiliou na análise das medidas. São do autor a concepção e as especificações do gerador, o código legado, o código \ac{vhdl} do gerador, o projeto, a simulação e a montagem da placa analógica, os ensaios em bancada e a revisão final de todo o conteúdo, pelo qual o autor responde. A participação do assistente não é expressa por um percentual único, porque não há base objetiva para ele: o histórico do repositório registra a coautoria do assistente nos \eng{commits}, mas não mede o esforço de cada parte nem registra a montagem da placa, as medições ou a escrita do código legado, anterior ao repositório.
 
 A Tabela~\ref{tab:outros_softwares} reúne os demais programas usados.
 
@@ -22,6 +22,7 @@ A Tabela~\ref{tab:outros_softwares} reúne os demais programas usados.
 		LaTeX (TeX Live e Overleaf) & texto deste trabalho, no modelo da \acs{utfpr}\\
 		KiCad & visualização do projeto da placa importado do Altium, para as imagens do esquemático, do \eng{layout} e da vista 3D\\
 		ModelSim-Altera & simulação do código legado\\
+		osklink \cite{seifert2025osklink} & aquisição, pela \acs{usb}, das capturas do osciloscópio na varredura do filtro de reconstrução (Seção~\ref{sec:bancada_filtro})\\
 		Git e GitHub & controle de versões e publicação do repositório\\\bottomrule
 	\end{tabular}
 	\fonteautoria
