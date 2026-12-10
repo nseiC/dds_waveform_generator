@@ -12,16 +12,16 @@ O restante do texto está organizado em quatro capítulos. O Capítulo~\ref{cap:
 
 \section{Objetivos}
 
-O objetivo principal deste trabalho é desenvolver um gerador de funções por síntese digital direta, implementado em \ac{fpga} e controlado por computador, capaz de gerar senoides, ondas triangulares, funções sinc e formas arbitrárias. A frequência é comandada em hertz inteiros, de 0 a 262\,143~Hz, em passos de 1~Hz. Em 0~Hz, o acumulador mantém a última fase, e a saída permanece em um nível contínuo. A resolução nominal do acumulador de fase é de 2,33~mHz, de modo que a frequência gerada difere da pedida em menos que esse valor. A faixa completa de comando é verificada por simulação do \ac{vhdl}, e a saída analógica é caracterizada nos pontos ensaiados em bancada.
+O objetivo principal deste trabalho é desenvolver um gerador de funções por síntese digital direta, implementado em \ac{fpga} e controlado por computador, capaz de gerar senoides, ondas triangulares, funções sinc e formas arbitrárias. A frequência é comandada em hertz inteiros, de 0 a 262\,143~Hz, em passos de 1~Hz. Em 0~Hz, o acumulador mantém a última fase, e a saída permanece em um nível contínuo. A resolução nominal do acumulador de fase é de 2,33~mHz, de modo que a frequência gerada difere da pedida em menos que esse valor. A faixa completa de comando e as quatro formas de onda são verificadas por simulação do \ac{vhdl}, e a senoide na saída analógica é caracterizada em bancada de 100~Hz a 250~kHz.
 
 Os objetivos específicos são:
 \begin{itemize}
 	\item Implementar em \ac{vhdl} um núcleo \ac{dds} com acumulador de fase de 32~bits, tabelas de 1024~amostras de 8~bits e conversão da frequência em hertz para a palavra de sintonia sem o uso de divisores;
 	\item Implementar o controle pelo computador através do Virtual \ac{jtag}, incluindo a passagem segura dos comandos entre domínios de \eng{clock} e a escrita da forma arbitrária com o gerador em operação;
-	\item Organizar o projeto digital em blocos encapsulados, cada um com interface bem definida, e verificar cada bloco por simulação com \eng{testbenches} autoverificáveis;
+	\item Organizar o projeto digital em blocos encapsulados, cada um com interface bem definida, e verificar por simulação, com \eng{testbenches} autoverificáveis, cada bloco e a geração das quatro formas de onda;
 	\item Projetar a placa analógica de saída, com \ac{dac}, conversão corrente-tensão, filtro de reconstrução e ajuste de amplitude, e avaliá-la por simulação no \ac{spice};
 	\item Desenvolver uma interface gráfica para configurar a frequência, a forma de onda e a tabela arbitrária;
-	\item Demonstrar em bancada o controle pelo computador e a produção das quatro formas de onda na saída analógica e caracterizar, para a senoide, a frequência, a amplitude e a distorção nos pontos ensaiados.
+	\item Demonstrar em bancada o controle do gerador pela interface gráfica e caracterizar a senoide na saída analógica, de 100~Hz a 250~kHz, quanto à frequência, à amplitude e à qualidade espectral.
 \end{itemize}
 
 \section{Justificativa}
@@ -29,7 +29,7 @@ Os objetivos específicos são:
 O presente trabalho se justifica pelos seguintes critérios:
 \begin{description}
 	\item[Didática] --- em um gerador comercial, o funcionamento interno fica oculto. No sistema desenvolvido, cada etapa da \ac{dds} (acumulação de fase, truncamento, quantização, conversão e reconstrução) pode ser observada, medida e modificada, o que o torna útil para o ensino de processamento digital de sinais e de conversão de dados;
-	\item[Flexibilidade] --- como a forma de onda é apenas o conteúdo de uma tabela, este gerador pode reproduzir sinais que um gerador de funções comum não oferece. Neste trabalho, essa flexibilidade foi demonstrada com um eletrocardiograma sintético armazenado na memória e observado com um osciloscópio na saída do gerador;
+	\item[Flexibilidade] --- como a forma de onda é apenas o conteúdo de uma tabela, este gerador pode reproduzir sinais que um gerador de funções comum não oferece. Neste trabalho, essa flexibilidade é ilustrada por um eletrocardiograma sintético gravado na tabela arbitrária;
 	\item[Aproveitamento de recursos] --- o sistema usa a placa DE2-115, já disponível no curso, e o controle pelo computador dispensa qualquer \eng{hardware} além do cabo de gravação. A placa analógica usa componentes comuns, como o \ac{dac} DAC0800 e o amplificador operacional TL074;
 	\item[Integração] --- o trabalho reúne projeto digital, projeto analógico, desenvolvimento de \eng{software} e verificação, competências distribuídas ao longo da formação em Engenharia Eletrônica.
 \end{description}

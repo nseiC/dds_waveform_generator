@@ -1,20 +1,22 @@
-# Medidas complementares (8 e 9 dez. 2026)
+# Ensaios em bancada (8 a 10 dez. 2026)
 
 [← Resultados em bancada](../README.md) · [← Parte analógica](../../README.md)
 
-Medidas feitas depois da defesa, para as correções da banca, seguindo as etapas 1, 2.1 e 2.2 do
-[roteiro](ROTEIRO.md) (8 dez.) e com o filtro de reconstrução ensaiado sozinho (9 dez.). A placa é
-a mesma dos ensaios de outubro, ainda com o capacitor de 460 pF em paralelo com R6 (realimentação
-do subtrator U1A) e com o chip original. O TCC trata destas medidas nas seções "Alimentação,
-referência e transferência estática", "Evento perto do meio da escala", "Origem da distorção" e
-"Resposta em frequência do filtro de reconstrução".
+Ensaios feitos depois da defesa, para as correções da banca, seguindo as etapas 1 e 2.1 do
+[roteiro](ROTEIRO.md) (8 dez.), com a resposta do filtro de reconstrução medida na placa (9 dez.)
+e com o seno na saída da placa de 100 Hz a 250 kHz (9 dez.). O TCC trata destas medidas na Seção 4.6,
+"Ensaios em bancada": "Alimentação, referência e transferência estática", "Resposta em frequência do
+filtro de reconstrução" e "Saída do gerador". O circuito ensaiado é o da placa com os valores
+montados, com a saída tomada do seguidor U1D no conector J7.
 
 **Instrumentos:**
 - multímetro de bancada Minipa MDM-8145A (True RMS), faixa de 40 V nas fotos;
-- osciloscópio Tektronix TBS1102B, o mesmo de outubro, com pontas em 1X;
+- osciloscópio Tektronix TBS1102B, com pontas em 1X;
 - fontes Instrutherm FA-3030: os dois canais de uma unidade deram ±15 V; um canal de uma segunda
   unidade deu os +10 V da referência;
-- gerador de funções Politerm POL-40MAX (DDS, até 25 MHz), na entrada do filtro em 9 dez.
+- gerador de funções Politerm POL-40MAX (DDS, até 25 MHz), ligado à entrada do filtro da placa em 9 dez.;
+- programa [osklink](../../../ferramentas/osklink) (cópia no repositório), que leu as capturas do
+  osciloscópio pela USB na resposta do filtro e calculou o lock-in (`bode.py`).
 
 ## Pastas
 
@@ -22,10 +24,11 @@ referência e transferência estática", "Evento perto do meio da escala", "Orig
 |---|---|---|
 | [`01_alimentacao/`](01_alimentacao) | 1 | Fotos `1.jpeg` a `12.jpeg` do multímetro e das fontes (lista abaixo) |
 | [`02_estatico/codigo_N/`](02_estatico) | 2.1 | Código N parado (N = 0, 1, 64, 127, 128, 192, 254 e 255), com a forma arbitrária carregada com `fpga/lut/teste_dc_N.txt`. `diff.jpeg`: foto do multímetro na saída do subtrator. `F000xCH1.CSV`: pino 2 do DAC (Ī<sub>OUT</sub>). `F000xCH2.CSV`: pino 4 do DAC (I<sub>OUT</sub>). `F000xTEK.JPG`: tela. `F000xTEK.SET`: configuração do osciloscópio |
-| [`02_evento_2.2/`](02_evento_2.2) | 2.2 | Seno de 1 kHz. `F000xCH1.CSV`: pino 4 do DAC (I<sub>OUT</sub>, a rede A do LTspice). `F000xCH2.CSV`: saída do subtrator. Três capturas: `sample_less_zoom` (1 µs/div, Sample), `sample_zoom` (500 ns/div, Sample) e `average` (500 ns/div, Average 128) |
-| [`03_filtro/`](03_filtro) | 9 dez. | Resposta em frequência do filtro em protoboard (390 Ω, 2,2 nF, TL074 do almoxarifado). `ensaio_2026-12-09_15-54-58.txt`: capturas brutas do osklink (CH1 = entrada, CH2 = saída), 30 frequências de 1 a 300 kHz. `_bode.csv`: resultado do lock-in (f, A1, A2, mag_db, phase_deg, ciclos, corte, qualidade do ajuste). `filtro_medido_x_ltspice.csv/.pdf/.png` e `comparar_filtro.py`: comparação com a simulação `.ac` (`../../../simulation/resultados/filtro_ac.txt`) |
+| [`02_evento_2.2/`](02_evento_2.2) | 2.2 | Seno de 1 kHz, pino 4 do DAC (CH1) e saída do subtrator (CH2) a 1 µs/div e 500 ns/div (`sample_less_zoom`, `sample_zoom`, `average`). Não usado no TCC |
+| [`03_filtro/`](03_filtro) | 9 dez. | Resposta em frequência do filtro de reconstrução da placa (390 Ω, 2,2 nF, U1B do TL074). `ensaio_2026-12-09_15-54-58.txt`: capturas brutas do [osklink](../../../ferramentas/osklink) (`sample.py`), 30 frequências de 1 a 300 kHz, cada uma com um bloco `# Frequencia: <f> Hz (CH1)` (entrada) e outro `(CH2)` (saída), seguidos de linhas `tempo (s),tensão (V);`. `_bode.csv`: resultado do lock-in (`bode.py` do osklink: f, A1, A2 em V de pico, mag_db, phase_deg, ciclos usados, fração cortada pela tela em cada canal, qualidade do ajuste senoidal, suspeito). `filtro_medido_x_ltspice.csv/.pdf/.png` e `comparar_filtro.py`: comparação com a simulação `.ac` (`../../../simulation/resultados/filtro_ac.txt`) |
+| [`04_saida/ALL000n/`](04_saida) | 9 dez. | Seno na saída da placa (J7), de 100 Hz a 250 kHz (lista abaixo). `F000nCH1.CSV`: pontos do CH1. `F000nTEK.SET`: configuração. `F000nTEK.BMP`: tela, com a leitura do contador |
 
-Os CSV das pastas `02_*` têm o mesmo formato dos de outubro (Save All do TBS1102B): metadados nas colunas 1 e 2;
+Os CSV das pastas `02_*` e `04_saida` são os do Save All do TBS1102B: metadados nas colunas 1 e 2;
 tempo (s) e tensão (V) nas colunas 4 e 5; 2500 pontos por canal. Na pasta `codigo_254`, os
 arquivos são `F0001*`; nas outras de `02_estatico`, `F0000*`.
 
@@ -48,7 +51,7 @@ Multímetro em V DC, ponta preta no GND da placa, placa ligada.
 | 11 | fonte da referência (canal da direita) | 9,9 V e 0,01 A no mostrador |
 | 12 | tensão sobre R2 (do +10 V ao pino 14) | 10,140 V |
 
-I<sub>REF</sub> = 10,140 V / 5 kΩ = 2,028 mA, com o valor nominal de R2, que ainda não foi medido.
+I<sub>REF</sub> = 10,140 V / 5 kΩ = 2,028 mA, com o valor nominal de R2.
 
 ## Etapa 2.1: transferência estática
 
@@ -79,55 +82,11 @@ Multímetro na saída do subtrator (U1A, pino 1 do TL074). Osciloscópio em DC, 
   −2R·I<sub>OUT</sub>, de 0 a −2,02 V (valores calculados com I<sub>REF</sub> = 2,03 mA), dentro da
   exatidão de ±3 % do osciloscópio.
 
-## Etapa 2.2: evento perto do meio da escala
-
-O roteiro previa a ondulação de 10 MHz com código parado; na bancada, foi investigado um evento de
-distorção perto do meio da escala. Configuração: seno de 1 kHz (o contador indicou 1,00001 kHz); CH1
-(amarelo) no pino 4 do DAC, ponta 1X, acoplamento AC, 200 mV/div; CH2 (azul) na saída do
-subtrator, ponta 1X, acoplamento DC, 500 mV/div; disparo no CH1, borda de subida, −120 mV.
-
-O tempo é contado a partir do disparo. Antes e depois do evento, a saída do subtrator fica a menos
-de 10 mV de 0 V, perto dos níveis dos códigos 127 e 128. O evento tem duas fases, uma depois da
-outra:
-
-- **Fase 1** (de cerca de −1,3 a −0,3 µs): o pino 4 desce cerca de 0,99 V, numa exponencial com
-  constante de tempo de 0,15 a 0,2 µs, e fica lá por cerca de 1,0 µs. Nesse intervalo, a saída do
-  subtrator quase não se move (entre cerca de +20 e −60 mV).
-- **Fase 2** (a partir de cerca de −0,3 µs): o pino 4 volta rapidamente ao nível anterior e, no
-  mesmo instante, a saída do subtrator cai cerca de 0,52 V; depois volta em rampa linear, a cerca
-  de 0,45 V/µs, durante cerca de 1,1 µs.
-- A captura em Average 128 é igual à em Sample: o evento é determinístico e síncrono com a forma
-  de onda. Não é o tempo de acomodação do DAC0800 (100 a 150 ns).
-- A rampa linear é a assinatura de um amplificador no limite de *slew rate*: cerca de 0,45 V/µs,
-  30 vezes menos que os 13 V/µs do TL074. A causa é o chip da placa (ver abaixo).
-- Com o pino 4 em acoplamento AC e sem o pino 2 na mesma captura, não dá para ver como as duas
-  correntes do DAC se dividem durante a fase 1.
-- **A conferir:** fora do evento, os dois canais ficam parados (menos de 1 mV/µs ao longo de
-  10 µs), enquanto o seno de 1 kHz varia cerca de 6 mV/µs perto do meio da escala. Confirmar qual
-  tabela estava carregada nessas capturas (o seno ou `fpga/lut/teste_degrau_127_128.txt`).
-
-## Origem da distorção (9 dez. 2026)
-
-- Filtro isolado na própria placa (sem DAC, sem a saída do subtrator, sem os estágios seguintes),
-  excitado pelo POL-40MAX: com seno de 60 kHz e 5,88 Vpp na entrada, a saída teve 3,28 Vpp, muito
-  deformada (o filtro linear daria cerca de 5,3 Vpp). A distorção cresce com a frequência e com a
-  amplitude. Só há uma foto da tela.
-- O mesmo filtro em protoboard distorceu com o chip da placa e com outro chip do mesmo lote de
-  compra, e ficou limpo com um TL074 do almoxarifado da universidade.
-- LTspice do filtro montado com a mesma entrada: amplificador de 13 V/µs → 5,35 Vpp, THD 0,001 %;
-  1 V/µs → THD 1,3 %; 0,5 V/µs → 4,09 Vpp, deformada, THD 12 %. Em 10 kHz e 2 Vpp, todos limpos.
-- **Causa:** o lote de chips comprado, marcado TL074CN, que se comporta como um amplificador de
-  cerca de 0,45 V/µs (próximo do LM324, de mesma pinagem), e não a placa nem o layout. Isso explica a
-  distorção do filtro isolado, a rampa da etapa 2.2 (U1A) e a distorção de outubro nos cruzamentos
-  por zero, de um lado só do ciclo. Correção: trocar o chip da placa (em soquete) por um TL074 de
-  procedência confiável e repetir os ensaios da saída. **A conferir:** se a placa já recebeu o chip
-  do almoxarifado e o resultado da saída em 10 kHz.
-
 ## Resposta em frequência do filtro (9 dez. 2026)
 
-Filtro em protoboard com os valores da placa (R7 = R9 = 390 Ω, C1 = C2 = 2,2 nF) e o TL074 do
-almoxarifado; seno de cerca de 10 Vpp do POL-40MAX; 30 frequências em escala logarítmica de 1 a
-300 kHz; CH1 na entrada e CH2 na saída, capturados pelo programa osklink e
+Filtro de reconstrução da própria placa (R7 = R9 = 390 Ω, C1 = C2 = 2,2 nF, U1B do TL074), com a
+saída do subtrator desligada do filtro e o POL-40MAX ligado diretamente à entrada, no R7; seno de cerca
+de 10 Vpp; 30 frequências em escala logarítmica de 1 a 300 kHz; CH1 na entrada e CH2 na saída do U1B, capturados pelo programa [osklink](../../../ferramentas/osklink) e
 demodulados por lock-in (cada captura cortada num número inteiro de períodos, DC retirado, H = CH2/CH1).
 O ajuste senoidal explicou mais de 99,94 % da energia de todas as capturas, sem corte pela tela.
 
@@ -145,10 +104,63 @@ O ajuste senoidal explicou mais de 99,94 % da energia de todas as capturas, sem 
   0,2°) com a de um Sallen-Key com amplificador de produto ganho-banda de 10 MHz; com os ~3 MHz do
   TL074, o atraso a mais seria de 5,4° em 300 kHz.
 
+## Saída do gerador (9 dez. 2026)
+
+Seno na saída da placa (conector J7), com VR1 ajustado para cerca de 1,96 Vpp em baixa frequência.
+Osciloscópio TBS1102B: só o CH1, ponta 1X, acoplamento AC, *Sample*, sem limitação de banda, uma
+captura por frequência (duas em 1 kHz). As escalas verticais são de ajuste fino (fora da sequência
+1-2-5), e o seu ganho não foi calibrado. As telas indicam 10 dez. porque o relógio do osciloscópio
+estava um dia adiantado. A frequência é a leitura do contador em cada tela.
+
+| Pasta | Pedida | Contador (Hz) | Escala (V/div) | Períodos | V<sub>pp</sub> (V) | Resposta (dB) | Filtro calculado (dB) | THD 2ª–15ª (dBc) | SINAD (dB) |
+|---|---|---|---|---|---|---|---|---|---|
+| `ALL0001` | 100 Hz | 99,9975 | 0,32 | 2,5 | 1,958 | 0,00 | 0,00 | −47,1 | 36,6 |
+| `ALL0000` | 1 kHz | 1 000,01 | 0,32 | 10 | 1,959 | referência | 0,00 | −46,4 | 36,6 |
+| `ALL0002` | 1 kHz | 1 000,01 | 0,32 | 5 | 1,959 | 0,00 | 0,00 | −46,1 | 36,6 |
+| `ALL0003` | 10 kHz | 10 000,0 | 0,32 | 10 | 1,946 | −0,05 | −0,03 | −46,4 | 32,5 |
+| `ALL0004` | 50 kHz | 50 000,4 | 0,32 | 12,5 | 1,798 | −0,74 | −0,61 | −47,8 | 31,7 |
+| `ALL0005` | 100 kHz | 100 000 | 0,32 | 5 | 1,554 | −2,01 | −2,22 | −46,4 | 30,2 |
+| `ALL0006` | 150 kHz | 150 001 | 0,194 | 3,75 | 1,149 | −4,63 | −4,37 | −46,3 | 37,4 |
+| `ALL0007` | 200 kHz | 200 001 | 0,13 | 5 | 0,818 | −7,58 | −6,70 | −46,6 | 35,3 |
+| `ALL0008` | 250 kHz | 250 001 | 0,091 | 2,5 | 0,605 | −10,20 | −8,99 | −45,3 | 36,5 |
+
+- **Ajuste:** nível DC, fundamental e harmônicas até a 15ª, com a frequência fixada na leitura do
+  contador, porque três capturas têm menos de cinco períodos. Procurando a frequência a ±2 % da
+  pedida, a amplitude, a THD e a SINAD mudam no máximo 0,05 dB. A resposta é a V<sub>pp</sub> em
+  relação à de `ALL0000`; o filtro calculado é o Sallen-Key de 390 Ω e 2,2 nF.
+- **Frequência:** o contador ficou de −9,3 a +11,7 ppm da frequência gerada (M·f<sub>clk</sub>/2³²),
+  dentro da exatidão típica de ±51 ppm. A frequência fica confirmada na saída da placa até 250 kHz.
+- **Resposta:** até 100 kHz, a saída acompanha o filtro (diferença de −0,13 a +0,20 dB em relação ao
+  calculado; o filtro medido, interpolado, dá −0,05, −0,64 e −2,19 dB em 10, 50 e 100 kHz). A partir
+  de 150 kHz, a saída cai 0,26, 0,89 e 1,21 dB a mais que o calculado e 0,42, 1,15 e 1,43 dB a mais
+  que o medido (150, 200 e 250 kHz). As causas não foram separadas: banda dos estágios de ganho e de
+  saída, que não entram na medida do filtro, e ganho das escalas finas, não calibradas, que mudaram
+  nessas três capturas. A retenção de ordem zero tira menos de 0,01 dB em 250 kHz.
+- **THD e SINAD limitadas pelo osciloscópio:** a THD (−45,3 a −47,8 dBc) não tem tendência com a
+  frequência. O resíduo que limita a SINAD não é constante em mV, como seria um ruído da placa: 10 a
+  17 mV eficazes a 0,32 V/div e 5,5, 5,0 e 3,2 mV a 0,194, 0,13 e 0,091 V/div, sempre cerca de 0,03
+  a 0,05 divisão. A escala foi reduzida junto com a amplitude (o seno ocupou de 4,9 a 6,6 divisões
+  em todas as capturas), por isso a SINAD não caiu. Um ruído da própria placa não passa, portanto, de
+  cerca de 3 mV. A simulação prevê −70,3 dBc e 57,7 dB em 1 kHz, fora do alcance desse instrumento.
+- **Falta:** medir a saída com um analisador de espectro (SFDR, harmônicas e imagens abaixo do piso
+  do osciloscópio).
+
+## Conclusão
+
+- O DAC0800 e o subtrator funcionam como projetados, com os resistores de 499 Ω e I<sub>REF</sub>
+  medida de 2,03 mA (etapas 1 e 2.1).
+- O filtro de reconstrução da placa tem −3 dB em 121,7 kHz (119,4 kHz calculados) e segue a simulação
+  a menos de 0,05 dB até cerca de 90 kHz.
+- A saída da placa foi medida de 100 Hz a 250 kHz, com a frequência dentro de ±12 ppm e a resposta
+  do filtro até 100 kHz. A THD (cerca de −46 dBc) e a SINAD (30 a 37 dB) medidas são as do
+  osciloscópio de 8 bits.
+- Falta: a medida com analisador de espectro. Os resistores não serão medidos um a um (etapa 7, por
+  decisão do autor): os valores são os informados da montagem.
+
 ## Figuras
 
 O script [`docs/gerar_figuras_tcc.py`](../../../docs/gerar_figuras_tcc.py) (função `correcoes()`)
 desenha `bancada_estatico.pdf`, a partir das leituras do multímetro da etapa 2.1,
-`bancada_evento.pdf`, a partir dos CSV de `02_evento_2.2/sample_zoom` e `average`, e
 `filtro_medido.pdf`, a partir de `03_filtro/ensaio_2026-12-09_15-54-58_bode.csv` e da simulação
-`.ac` do filtro, e imprime os números citados acima.
+`.ac` do filtro, e `bancada_saida.pdf`, a partir dos CSV de `04_saida` e do mesmo `_bode.csv`, e
+imprime os números citados acima.

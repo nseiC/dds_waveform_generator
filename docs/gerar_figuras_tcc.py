@@ -3,11 +3,11 @@
 Desenha as figuras de fundamentação e de sistema (diagrama de blocos do DDS, roda de fase,
 retenção de ordem zero e filtro, sistema completo, hierarquia do VHDL, multiplexador de saída,
 LUTs e filtro), as da simulação da placa analógica, a partir da exportação do LTspice em
-analog/simulation/resultados/TCC_correto.txt, e as da bancada, a partir das capturas do
-osciloscópio em analog/resultados (outubro) e analog/resultados/correcoes (8 e 9 dez. 2026, com a
-resposta medida do filtro comparada à simulação .ac em analog/simulation/resultados/filtro_ac.txt),
-em PDF vetorial, no mesmo estilo das figuras dos testbenches. Copia para lá as figuras dos testbenches,
-as fotos e as telas do osciloscópio.
+analog/simulation/resultados/TCC_correto.txt, e as dos ensaios em bancada de 8 a 10 dez. 2026, a
+partir de analog/resultados/correcoes (transferência estática; resposta medida do filtro comparada à
+simulação .ac em analog/simulation/resultados/filtro_ac.txt; saída medida de 100 Hz a 250 kHz, em
+04_saida), em PDF vetorial, no mesmo estilo das figuras dos testbenches. Copia para lá as figuras dos
+testbenches e as fotos.
 
 Uso (precisa de numpy e matplotlib):  python3 docs/gerar_figuras_tcc.py
 As figuras dos testbenches saem de fpga/testbenches/gerar_figuras.py; rode-o antes se mudarem.
@@ -31,7 +31,7 @@ from matplotlib.lines import Line2D  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "overleaf" / "figuras"
 SPICE = ROOT / "analog" / "simulation" / "resultados"  # exportações do LTspice (TCC_correto.txt)
-BANCADA = ROOT / "analog" / "resultados"  # capturas do osciloscópio (CSV, PNG e SET)
+BANCADA = ROOT / "analog" / "resultados"  # ensaios em bancada (pasta correcoes: 8 a 10 dez. 2026)
 
 INK = "#12233A"
 ACCENT = "#E8711A"
@@ -576,13 +576,14 @@ def fig_filtro():
 # simulação da placa analógica (LTspice)
 # ---------------------------------------------------------------------------
 # A Seção 4.5 usa a simulação TCC_correto.txt, a mais fiel à placa montada (499 Ω no subtrator,
-# 390 Ω e 2,2 nF no filtro), exportada do LTspice com os nós V(differential), saída do conversor
-# corrente-tensão, e V(filtered), saída filtrada (e invertida). A primeira simulação, de outubro
-# (WAVEFORMS*.txt.gz, com 1 kΩ, 48 Ω e 3,3 nF, valores que não são os da placa), não é mais usada.
+# 390 Ω e 2,2 nF no filtro, mesma ordem de estágios da placa), exportada do LTspice com os nós
+# V(differential), saída do conversor corrente-tensão, e V(filtered), saída do filtro Sallen-Key (ganho 1,
+# não inversor). A primeira simulação (WAVEFORMS*.txt.gz, com 1 kΩ, 48 Ω e 3,3 nF, valores que não são
+# os da placa) não é mais usada.
 
 SPICE_FS = 100e6        # taxa da reamostragem uniforme (o LTspice grava com passo variável)
 SPICE_T = 5e-3          # duração simulada: cinco períodos do seno de 1 kHz
-SPICE_NH = 15           # harmônicas do ajuste, as mesmas da bancada (medir_seno)
+SPICE_NH = 15           # harmônicas do ajuste, as mesmas da bancada (residuo_seno)
 
 
 def ler_spice() -> dict:
@@ -626,11 +627,12 @@ def pico(f: np.ndarray, db: np.ndarray, f_alvo: float, raias: int = 3) -> int:
 
 
 def fig_spice_tempo(sim: dict) -> None:
-    """(a) os dois nós nos 5 ms; (b) uma subida do conversor e a saída filtrada, com o sinal trocado."""
+    """(a) os dois nós nos 5 ms; (b) uma subida do conversor e a mesma subida na saída filtrada."""
     t, dif, fil = sim["t"], sim["dif"], sim["fil"]
     fig, (a, b) = plt.subplots(2, 1, figsize=(LARGURA, 4.6), gridspec_kw={"hspace": 0.55})
-    a.plot(t * 1e3, dif, color=GRAY, lw=1.0, label="saída do conversor corrente-tensão")
-    a.plot(t * 1e3, fil, color=ACCENT, lw=1.2, label="saída filtrada (invertida)")
+    # as duas curvas quase coincidem nessa escala: a filtrada por baixo, mais larga, e a do conversor por cima
+    a.plot(t * 1e3, fil, color=ACCENT, lw=2.2, label="saída filtrada")
+    a.plot(t * 1e3, dif, color=INK, lw=0.7, label="saída do conversor corrente-tensão")
     a.set_xlim(0, 5)
     a.set_ylim(-1.75, 1.25)
     a.set_yticks([-1, -0.5, 0, 0.5, 1])
@@ -645,7 +647,7 @@ def fig_spice_tempo(sim: dict) -> None:
     t0 = t[sobe[np.argmin(np.abs(t[sobe] - 2e-3))]] - 6e-6
     m = (t >= t0) & (t <= t0 + 12e-6)
     b.plot((t[m] - t0) * 1e6, dif[m] * 1e3, color=INK, lw=1.0, label="antes do filtro (conversor)")
-    b.plot((t[m] - t0) * 1e6, -fil[m] * 1e3, color=ACCENT, lw=1.3, label="depois do filtro, com o sinal trocado")
+    b.plot((t[m] - t0) * 1e6, fil[m] * 1e3, color=ACCENT, lw=1.3, label="depois do filtro")
     b.set_xlim(0, 12)
     b.set_xlabel("tempo (µs)")
     b.set_ylabel("tensão (mV)")
@@ -732,44 +734,29 @@ def spice() -> None:
     fig_spice_tempo(sim)
     niveis = fig_spice_fft(sim)
     d, fl = sim["dif_aj"], sim["fil_aj"]
-    # atraso da fundamental entre os dois nós, descontada a inversão (meia volta)
-    dfase = (fl["fase"] - d["fase"] - np.pi + np.pi) % (2 * np.pi) - np.pi
+    # atraso da fundamental entre os dois nós
+    dfase = (fl["fase"] - d["fase"] + np.pi) % (2 * np.pi) - np.pi
     print("  simulação TCC_correto (reamostrada a 100 MS/s; ajuste até a 15.ª harmônica):")
     for nome, aj in [("conversor", d), ("saída filtrada", fl)]:
         ordem = int(np.argmax(aj["hd"])) + 2
         print(f"    {nome:15s} {aj['min']:+.4f} a {aj['max']:+.4f} V  DC {aj['dc'] * 1e3:+.2f} mV  "
               f"fundamental {2 * aj['a']:.4f} Vpp  THD 2.ª-15.ª {aj['thd']:.1f} dBc (2.ª-10.ª {aj['thd10']:.1f})  "
               f"maior: {ordem}.ª {aj['hd'][ordem - 2]:.1f} dBc  SINAD {aj['sinad']:.1f} dB")
-    print(f"    ganho {fl['a'] / d['a']:.4f} (invertido)  atraso em 1 kHz {-dfase / (2 * np.pi * sim['f']) * 1e6:.3f} µs")
+    print(f"    ganho {fl['a'] / d['a']:.4f}  atraso em 1 kHz {-dfase / (2 * np.pi * sim['f']) * 1e6:.3f} µs")
     for nome, (vd, vf) in niveis.items():
         print(f"    imagem {nome:8s}: {vd:6.1f} dBc no conversor, {vf:6.1f} dBc na saída filtrada")
 
 
 # ---------------------------------------------------------------------------
-# bancada: capturas do osciloscópio (analog/resultados)
+# bancada (8 a 10 dez. 2026): analog/resultados/correcoes
 # ---------------------------------------------------------------------------
 
 FTW_K, FTW_SHIFT, F_CLK = 7205759404, 24, 10e6  # os mesmos do dds_pkg
-# capturas, na ordem do apêndice: saída da placa (AB) e saída do subtrator
-TELAS = [("AB", n) for n in ["seno_10Hz", "seno_100Hz", "seno_1kHz", "seno_10kHz", "rampa_100Hz", "sinc_100Hz",
-                             "ecg_100Hz", "fft_pico_harmonico", "fft_aliasing", "fft_10kHz_subamostrado"]]
-TELAS += [("subtrator", n) for n in ["seno_10kHz", "seno_20kHz", "seno_30kHz"]]
 
 
 def f_dds(f_hz: int) -> float:
     """Frequência que o FPGA gera de fato para f_hz pedidos (palavra de sintonia truncada)."""
     return ((f_hz * FTW_K) >> FTW_SHIFT) * F_CLK / 2**32
-
-
-def ler_captura(ponto: str, nome: str) -> tuple[np.ndarray, np.ndarray]:
-    """CSV do TBS1102B: metadados nas colunas 1 e 2; tempo (ou frequência) e valor nas 4 e 5."""
-    x, y = [], []
-    with open(BANCADA / ponto / nome / f"{nome}.csv") as fh:
-        for linha in fh:
-            c = linha.split(",")
-            x.append(float(c[3]))
-            y.append(float(c[4]))
-    return np.array(x), np.array(y)
 
 
 def ajuste_harmonico(t: np.ndarray, v: np.ndarray, f: float, nh: int = 1):
@@ -780,158 +767,6 @@ def ajuste_harmonico(t: np.ndarray, v: np.ndarray, f: float, nh: int = 1):
     m = np.column_stack(cols)
     p, *_ = np.linalg.lstsq(m, v, rcond=None)
     return p, m
-
-
-def medir_seno(ponto: str, nome: str, f_pedida: int) -> dict:
-    """Frequência, amplitude, SINAD e THD de uma captura de seno.
-
-    A frequência é procurada a até 50 ppm da gerada pelo FPGA (a tolerância do cristal e da
-    base de tempo do osciloscópio); o seno ideal é o da fundamental ajustada, e o SINAD compara
-    a fundamental com todo o resto (harmônicas, ruído e a quantização dos dois conversores)."""
-    t, v = ler_captura(ponto, nome)
-    f0 = f_dds(f_pedida)
-    fs = np.linspace(f0 * (1 - 5e-5), f0 * (1 + 5e-5), 201)
-    erro = [np.sum((v - m @ p) ** 2) for p, m in (ajuste_harmonico(t, v, f) for f in fs)]
-    f = fs[int(np.argmin(erro))]
-    p, m = ajuste_harmonico(t, v, f, 15)
-    a = np.hypot(p[1::2], p[2::2])
-    ideal = m[:, :3] @ p[:3]
-    sinad = 20 * np.log10(a[0] / np.sqrt(2) / np.sqrt(np.mean((v - ideal) ** 2)))
-    return {"ponto": ponto, "nome": nome, "t": t, "v": v, "ideal": ideal, "dc": p[0], "a": a[0], "f": f,
-            "f_dds": f0, "vpp": 2 * a[0], "sinad": sinad, "enob": (sinad - 1.76) / 6.02,
-            "thd": 20 * np.log10(np.sqrt(np.sum(a[1:] ** 2)) / a[0])}
-
-
-def eixo_tempo(ax, t, v, cor=ACCENT, lw=0.9, **kw):
-    """Desenha v (V) em mV contra o tempo em ms ou µs, conforme a janela."""
-    esc, un = (1e6, "µs") if t[-1] - t[0] < 2e-3 else (1e3, "ms")
-    ax.plot((t - t[0]) * esc, v * 1e3, color=cor, lw=lw, **kw)
-    ax.set_xlim(0, (t[-1] - t[0]) * esc)
-    ax.set_xlabel(f"tempo ({un})")
-    ax.grid(color=GRID, lw=0.4)
-    virgula(ax)
-
-
-def fig_bancada_senos(senos: list[dict]):
-    fig, axs = plt.subplots(2, 2, figsize=(LARGURA, 4.6), gridspec_kw={"hspace": 0.62, "wspace": 0.28})
-    fig.subplots_adjust(bottom=0.17)
-    for ax, s, rot, f in zip(axs.flat, senos, "abcd", ["10 Hz", "100 Hz", "1 kHz", "10 kHz"]):
-        eixo_tempo(ax, s["t"], s["v"], label="medido")
-        eixo_tempo(ax, s["t"], s["ideal"], cor=INK, lw=0.7, ls=(0, (4, 2)), label="seno ajustado")
-        ax.set_ylabel("tensão (mV)")
-        ax.set_title(f"({rot}) {f}", fontsize=8.5, loc="left")
-    fig.legend(*axs[0, 0].get_legend_handles_labels(), loc="lower center", ncol=2, frameon=False,
-               bbox_to_anchor=(0.5, 0.0))
-    salvar(fig, "bancada_senos")
-
-
-def fig_bancada_formas():
-    fig, axs = plt.subplots(1, 3, figsize=(LARGURA, 1.9), gridspec_kw={"wspace": 0.35})
-    for ax, (nome, titulo), rot in zip(axs, [("rampa_100Hz", "triangular"), ("sinc_100Hz", "sinc"),
-                                            ("ecg_100Hz", "arbitrária (ECG)")], "abc"):
-        t, v = ler_captura("AB", nome)
-        eixo_tempo(ax, t, v)
-        ax.set_title(f"({rot}) {titulo}", fontsize=8.5, loc="left")
-    axs[0].set_ylabel("tensão (mV)")
-    salvar(fig, "bancada_formas")
-
-
-def fig_bancada_cruzamento(senos: list[dict]):
-    """Um período de cada captura, centrado numa subida, com a amplitude normalizada."""
-    fig, axs = plt.subplots(1, 3, figsize=(LARGURA, 2.0), sharey=True, gridspec_kw={"wspace": 0.12})
-    titulos = {("AB", "seno_10kHz"): "(a) saída, 10 kHz", ("subtrator", "seno_10kHz"): "(b) subtrator, 10 kHz",
-               ("subtrator", "seno_30kHz"): "(c) subtrator, 30 kHz"}
-    for ax, s in zip(axs, senos):
-        ideal = s["ideal"] - s["dc"]
-        sobe = np.where((ideal[:-1] < 0) & (ideal[1:] >= 0))[0]
-        periodo = 1 / s["f"]
-        t0 = s["t"][sobe[len(sobe) // 2]]
-        m = np.abs(s["t"] - t0) <= periodo / 2
-        x = (s["t"][m] - t0) * 1e6
-        ax.plot(x, (s["v"][m] - s["dc"]) / s["a"], color=ACCENT, lw=0.9, label="medido")
-        ax.plot(x, ideal[m] / s["a"], color=INK, lw=0.7, ls=(0, (4, 2)), label="seno ajustado")
-        ax.set_xlim(x[0], x[-1])
-        ax.set_ylim(-1.35, 1.35)
-        ax.set_xlabel("tempo (µs)")
-        ax.set_title(titulos[(s["ponto"], s["nome"])], fontsize=8.5, loc="left")
-        ax.grid(color=GRID, lw=0.4)
-        virgula(ax)
-    axs[0].set_ylabel("tensão / amplitude")
-    salvar(fig, "bancada_cruzamento")
-
-
-def milhar(v: float, casas: int = 0) -> str:
-    """Número com espaço como separador de milhar e vírgula decimal: 5050.5 -> '5 050,5'."""
-    return f"{v:,.{casas}f}".replace(",", " ").replace(".", ",")
-
-
-def fig_bancada_fft(s100: dict, s10k: dict):
-    """FFT do TBS1102B (2048 amostras, janela retangular, 1024 raias exportadas em dBV eficaz).
-
-    Cada painel é normalizado pela portadora medida no domínio do tempo (amplitude ajustada nas
-    capturas seno_100Hz e seno_10kHz), e não pela maior raia: em (b), com janela de 20,48 µs, a
-    raia de 0 Hz guarda o valor do seno durante a janela, e não a fundamental de 100 Hz. A taxa de
-    amostragem de cada captura é o intervalo entre raias vezes 2048."""
-    paineis = [  # captura, seno de referência, escala do eixo x, unidade, título
-        ("fft_pico_harmonico", s100, 1, "Hz", "(a) seno de 100 Hz, amostrado a {fs} S/s", 1),
-        ("fft_aliasing", s100, 1e-6, "MHz", "(b) seno de 100 Hz, amostrado a {fs} MS/s", 0),
-        ("fft_10kHz_subamostrado", s10k, 1, "Hz",
-         "(c) seno de 10 kHz, amostrado a {fs} S/s: $\\mathit{{aliasing}}$ do osciloscópio", 2),
-    ]
-    seta = {"arrowstyle": "-|>", "color": INK, "lw": 0.6, "mutation_scale": 7, "shrinkB": 1.5}
-    fig, axs = plt.subplots(3, 1, figsize=(LARGURA, 6.3), gridspec_kw={"hspace": 0.72})
-    dados = []
-    for ax, (nome, sn, esc, un, tit, casas) in zip(axs, paineis):
-        f, dbv = ler_captura("AB", nome)
-        dbc = dbv - 20 * math.log10(sn["a"] / math.sqrt(2))  # portadora em dBV eficaz
-        fs = (f[1] - f[0]) * 2048
-        limite = dbc.min()  # o limite inferior da tela, e não um piso de ruído medido
-        dados.append((f, dbc, fs))
-        ax.plot(f * esc, dbc, color=ACCENT, lw=0.6)
-        ax.axhline(limite, color=GRAY, ls="--", lw=0.7)
-        ax.text(f[-1] * esc * 0.995, limite - 1.5, f"limite inferior da tela: {db_txt(limite)} dBc", fontsize=6.5,
-                color=GRAY, ha="right", va="top")
-        ax.set_xlim(0, f[-1] * esc)
-        ax.set_ylim(-81, 24)
-        ax.set_yticks(np.arange(-60, 1, 20))
-        ax.set_ylabel("dBc")
-        ax.set_xlabel(f"frequência ({un})")
-        ax.set_title(tit.format(fs=milhar(fs * esc, casas)), fontsize=8.5, loc="left")
-        ax.grid(color=GRID, lw=0.4)
-        virgula(ax, "x")
-
-    def marca(ax, f, dbc, f_alvo, texto, xy_txt, esc=1.0):
-        """Seta no pico mais próximo de f_alvo, com frequência e nível (em dBc) no rótulo."""
-        i = int(np.argmin(np.abs(f - f_alvo)))
-        i = max(range(max(i - 2, 0), i + 3), key=lambda j: dbc[j])
-        rot = texto.format(f=milhar(f[i]), f_mhz=f"{f[i] / 1e6:.2f}".replace(".", ","), db=db_txt(dbc[i]))
-        ax.annotate(rot, xy=(f[i] * esc, dbc[i]), xytext=xy_txt, fontsize=7, ha="left", va="center",
-                    arrowprops=seta, linespacing=1.1)
-        return f[i]
-
-    # (a) 100 Hz cai entre duas raias: a janela retangular tira cerca de 3 dB do pico
-    f, dbc, fs = dados[0]
-    marca(axs[0], f, dbc, 100, "raia de {f} Hz: {db} dBc\n(100 Hz cai entre duas raias)", (330, 10))
-    axs[0].text(f[-1] * 0.99, -30, "harmônicas encobertas pelo espalhamento\nda janela retangular", fontsize=7,
-                color=GRAY, ha="right", va="center")
-    # (b) até 50 MHz: f_clk, raia de 0 Hz e as duas maiores componentes
-    f, dbc, fs = dados[1]
-    axs[1].set_xticks(np.arange(0, 51, 10))
-    axs[1].axvline(F_CLK / 1e6, color=INK, ls="--", lw=0.8)
-    axs[1].text(F_CLK / 1e6 + 0.4, 19, "$f_{clk}$", fontsize=8, ha="left", va="center")
-    marca(axs[1], f, dbc, 1.46e6, "{f_mhz} MHz\n{db} dBc", (3.2, -22), esc=1e-6)
-    marca(axs[1], f, dbc, 10.30e6, "{f_mhz} MHz\n{db} dBc", (14.5, -30), esc=1e-6)
-    axs[1].annotate(f"raia de 0 Hz ({db_txt(dbc[0])} dBc): valor do seno durante a janela de "
-                    f"{num(round(2048 / fs * 1e6, 2))} µs", xy=(0.15, dbc[0]), xytext=(13, 10), fontsize=7,
-                    ha="left", va="center", arrowprops=seta)
-    # (c) 10 kHz a 2 525 S/s: a fundamental aparece dobrada em f_a = |f - k fs|; enquanto h f_a < fs/2,
-    # a harmônica h aparece em h f_a
-    f, dbc, fs = dados[2]
-    f_a = abs(s10k["f"] - round(s10k["f"] / fs) * fs)
-    f_a = marca(axs[2], f, dbc, f_a, "fundamental (10 kHz)\nem {f} Hz: {db} dBc", (130, 12))
-    for h, xy_txt in [(3, (380, 12)), (5, (565, 12)), (6, (750, 12))]:
-        marca(axs[2], f, dbc, h * f_a, f"{h}.ª: {{f}} Hz\n{{db}} dBc", xy_txt)
-    salvar(fig, "bancada_fft")
 
 
 # Medidas complementares de 8 dez. 2026 (analog/resultados/correcoes). Na transferência estática, o
@@ -945,7 +780,8 @@ R_SUB, I_REF = 499.0, 2e-3  # resistores do subtrator montados (R3 a R6) e corre
 
 
 def ler_tek(caminho: Path) -> tuple[np.ndarray, np.ndarray]:
-    """CSV de um canal do TBS1102B (Save All: F000nCHm.CSV), no mesmo formato de ler_captura."""
+    """CSV de um canal do TBS1102B (Save All: F000nCHm.CSV): metadados nas colunas 1 e 2; tempo e
+    tensão nas colunas 4 e 5."""
     x, y = [], []
     with open(caminho) as fh:
         for linha in fh:
@@ -1004,56 +840,10 @@ def fig_bancada_estatico() -> None:
         f"{int(c)}: {x:+.4f} {prev(c):+.4f} {i:+.2f}" for c, x, i in zip(n, v, inl)))
 
 
-def fig_bancada_evento() -> None:
-    """Evento perto do meio da escala (etapa 2.2): CH1 no pino 4 do DAC (I_OUT), acoplamento AC; CH2 na
-    saída do subtrator, acoplamento DC; 500 ns/div, (a) Sample e (b) Average 128. O evento tem duas
-    fases: o pino 4 desce ~0,99 V por ~1 µs com o subtrator quase parado; quando o pino 4 volta, o
-    subtrator cai ~0,52 V e volta em rampa."""
-    pastas = [("sample_zoom", "(a) aquisição simples"), ("average", "(b) média de 128 aquisições")]
-    fig, axs = plt.subplots(1, 2, figsize=(LARGURA, 2.5), sharey=True, gridspec_kw={"wspace": 0.1})
-    fig.subplots_adjust(bottom=0.3)
-    print("  evento perto do meio da escala (pino 4 e subtrator):")
-    for ax, (pasta, titulo) in zip(axs, pastas):
-        t, p4 = ler_tek(next((CORRECOES / "02_evento_2.2" / pasta).glob("F*CH1.CSV")))
-        _, sub = ler_tek(next((CORRECOES / "02_evento_2.2" / pasta).glob("F*CH2.CSV")))
-        ax.plot(t * 1e6, p4, color=TEAL, lw=0.8, label="pino 4 do DAC ($I_{OUT}$), acoplamento AC")
-        ax.plot(t * 1e6, sub, color=ACCENT, lw=0.8, label="saída do subtrator, acoplamento DC")
-        ax.set_xlim(t[0] * 1e6, t[-1] * 1e6)
-        ax.set_ylim(-1.15, 0.25)
-        ax.set_xlabel("tempo (µs)")
-        ax.set_title(titulo, fontsize=8.5, loc="left")
-        ax.grid(color=GRID, lw=0.4)
-        virgula(ax)
-        # números do texto (tempo a partir do disparo): fase 1, pulso do pino 4 (largura à meia
-        # altura); fase 2, queda do subtrator quando o pino 4 volta e inclinação da rampa de retorno
-        k = np.ones(15) / 15  # média móvel de 15 pontos (30 ns), só para os números impressos
-        p4s, subs = np.convolve(p4, k, "same"), np.convolve(sub, k, "same")
-        b4, bs = np.mean(p4[t < -1.5e-6]), np.mean(sub[t < -1.5e-6])
-        patamar = np.median(p4[(t > -0.6e-6) & (t < -0.36e-6)]) - b4
-        abaixo = np.flatnonzero(p4s < b4 + patamar / 2)
-        fase1 = (t > t[abaixo[0]]) & (t < t[abaixo[-1]] - 0.1e-6)  # até o pino 4 começar a voltar
-        i2 = np.flatnonzero(t > t[abaixo[-1]] - 0.2e-6)[np.argmin(subs[t > t[abaixo[-1]] - 0.2e-6])]
-        rampa = (t > t[i2] + 0.15e-6) & (t < t[i2] + 0.95e-6)
-        # fim da rampa: a saída do subtrator volta a até 10 mV do nível anterior
-        fim = np.flatnonzero((t > t[i2]) & (subs - bs > -0.01))[0]
-        print(f"    {pasta:12s} fase 1: pino 4 {patamar:+.3f} V de {t[abaixo[0]] * 1e6:+.2f} a "
-              f"{t[abaixo[-1]] * 1e6:+.2f} µs; subtrator de {(subs[fase1].min() - bs) * 1e3:+.0f} a "
-              f"{(subs[fase1].max() - bs) * 1e3:+.0f} mV | fase 2: subtrator {subs[i2] - bs:+.3f} V em "
-              f"{t[i2] * 1e6:+.2f} µs; volta em {(t[fim] - t[i2]) * 1e6:.2f} µs "
-              f"({(bs - subs[i2]) / (t[fim] - t[i2]) * 1e-6:.2f} V/µs em média; "
-              f"{np.polyfit(t[rampa], sub[rampa], 1)[0] * 1e-6:.2f} V/µs no trecho central)")
-        fora = (t < -1.5e-6) | (t > 1.3e-6)
-        print(f"    {'':12s} fora do evento: pino 4 {np.polyfit(t[fora], p4[fora], 1)[0] * 1e-3:+.2f} mV/µs, "
-              f"subtrator {np.polyfit(t[fora], sub[fora], 1)[0] * 1e-3:+.2f} mV/µs, nível {bs * 1e3:+.1f} mV")
-    axs[0].set_ylabel("tensão (V)")
-    fig.legend(*axs[0].get_legend_handles_labels(), loc="lower center", ncol=2, frameon=False,
-               bbox_to_anchor=(0.5, 0.0), fontsize=7.5)
-    salvar(fig, "bancada_evento")
-
-
-# Resposta em frequência do filtro de reconstrução (9 dez. 2026): o filtro montado em separado
-# (R7 = R9 = 390 Ω, C1 = C2 = 2,2 nF, com outro TL074), seno de ~10 Vpp do gerador POL-40MAX em
-# 30 frequências de 1 a 300 kHz; CH1 na entrada e CH2 na saída, capturados pelo osklink e
+# Resposta em frequência do filtro de reconstrução (9 dez. 2026): o filtro da própria placa
+# (R7 = R9 = 390 Ω, C1 = C2 = 2,2 nF, U1B do TL074), desligado da saída do subtrator e excitado no R7 por um
+# seno de ~10 Vpp do gerador POL-40MAX em 30 frequências de 1 a 300 kHz; CH1 na entrada e CH2 na saída
+# do U1B, capturados pelo osklink e
 # demodulados por lock-in (bode.py do osklink). O _bode.csv traz f, A1, A2, mag_db, phase_deg, ...
 # A simulação .ac do mesmo filtro no LTspice está em filtro_ac.txt ("Freq.<TAB>V(n001)", depois
 # linhas "f<TAB>(xdB,y°)", com o sinal de grau em latin-1: lido em bytes).
@@ -1154,29 +944,111 @@ def fig_filtro_medido() -> None:
           f"maior inclinação da saída: {np.max(2 * np.pi * fm * med['A2']) * 1e-6:.2f} V/µs")
 
 
+# Saída do gerador (9 dez. 2026): seno no conector J7, CH1, ponta 1X, acoplamento AC, aquisição simples
+# (Sample), sem limitação de banda; uma captura por frequência (Save All: F000nCH1.CSV, F000nTEK.SET e a
+# tela F000nTEK.BMP). ALL0000 e ALL0002 são ambas de 1 kHz (10 e 5 períodos); a referência de amplitude é
+# a ALL0000. A frequência é a leitura do contador do osciloscópio em cada tela (seis dígitos). Como três
+# capturas têm menos de cinco períodos (2,5 em 100 Hz e em 250 kHz, 3,75 em 150 kHz), o ajuste usa essa
+# frequência fixa, em vez de procurá-la (ajuste de três parâmetros, IEEE 1241, mais as harmônicas);
+# procurando a frequência a ±2 % da pedida, a amplitude, a THD e a SINAD mudam no máximo 0,05 dB.
+SAIDA = CORRECOES / "04_saida"
+SAIDA_CAPTURAS = [  # pasta, frequência pedida (Hz), leitura do contador na tela (Hz)
+    ("ALL0001", 100, 99.9975), ("ALL0000", 1000, 1000.01), ("ALL0002", 1000, 1000.01),
+    ("ALL0003", 10000, 10000.0), ("ALL0004", 50000, 50000.4), ("ALL0005", 100000, 100000.0),
+    ("ALL0006", 150000, 150001.0), ("ALL0007", 200000, 200001.0), ("ALL0008", 250000, 250001.0)]
+SAIDA_REF = "ALL0000"  # captura de 1 kHz usada como referência da resposta
+R_FILTRO, C_FILTRO = 390.0, 2.2e-9  # R7 = R9 e C1 = C2 montados
+
+
+def escala_tek(caminho: Path) -> float:
+    """Escala vertical (V/div) gravada nos metadados de um CSV do TBS1102B."""
+    with open(caminho) as fh:
+        for linha in fh:
+            c = linha.split(",")
+            if c[0] == "Vertical Scale":
+                return float(c[1])
+    raise ValueError(f"{caminho}: sem 'Vertical Scale'")
+
+
+def residuo_seno(t: np.ndarray, v: np.ndarray, f: float, nh: int = 15) -> dict:
+    """Ajuste do nível DC, da fundamental e das harmônicas até nh (só as abaixo da metade da taxa de
+    amostragem) na frequência f. Devolve a amplitude, a THD (2.ª a nh) e a SINAD, com o resíduo em
+    relação ao nível DC mais a fundamental."""
+    nh = max(1, min(nh, int(0.5 / (t[1] - t[0]) / f)))
+    p, m = ajuste_harmonico(t, v, f, nh)
+    a = np.hypot(p[1::2], p[2::2])
+    res = v - m[:, :3] @ p[:3]
+    rms = float(np.sqrt(np.mean(res ** 2)))
+    return {"t": t, "v": v, "f": f, "a": a[0], "vpp": 2 * a[0], "res_rms": rms,
+            "sinad": 20 * np.log10(a[0] / np.sqrt(2) / rms),
+            "thd": 20 * np.log10(np.sqrt(np.sum(a[1:] ** 2)) / a[0])}
+
+
+def medir_saida() -> list[dict]:
+    """Mede as capturas de 04_saida (ver SAIDA_CAPTURAS) e a resposta em relação à de 1 kHz."""
+    saida = []
+    for pasta, f_ped, f_cont in SAIDA_CAPTURAS:
+        csv = next((SAIDA / pasta).glob("F*CH1.CSV"))
+        t, v = ler_tek(csv)
+        s = residuo_seno(t, v, f_cont)
+        s.update(pasta=pasta, f_ped=f_ped, f_cont=f_cont, escala=escala_tek(csv), periodos=(t[-1] - t[0]) * f_cont,
+                 ppm=(f_cont / f_dds(f_ped) - 1) * 1e6, filtro=float(sallen_key_db(f_cont, R_FILTRO, C_FILTRO)))
+        saida.append(s)
+    ref = next(s for s in saida if s["pasta"] == SAIDA_REF)
+    for s in saida:
+        s["rel"] = 20 * np.log10(s["vpp"] / ref["vpp"])
+    return saida
+
+
+def fig_bancada_saida(saida: list[dict]) -> None:
+    """Resposta da saída em relação a 1 kHz, com a do filtro calculado e a do medido na placa."""
+    bode = np.genfromtxt(FILTRO_BODE, delimiter=",", names=True)
+    fig, a = plt.subplots(figsize=(LARGURA, 2.9))
+    ff = np.logspace(np.log10(80), np.log10(330e3), 400)
+    a.plot(ff / 1e3, sallen_key_db(ff, R_FILTRO, C_FILTRO), color=GRAY, lw=1.2,
+           label="filtro, calculado (390 Ω e 2,2 nF)")
+    a.plot(bode["f"] / 1e3, bode["mag_db"], "s", color=TEAL, ms=2.8, mfc="none", mew=0.8,
+           label="filtro, medido (demodulação síncrona)")
+    fs_ = np.array([s["f_cont"] for s in saida])
+    a.plot(fs_ / 1e3, [s["rel"] for s in saida], "o", color=ACCENT, ms=4.2,
+           label="saída do gerador, medida, em relação a 1 kHz")
+    a.axhline(-3, color=INK, ls=":", lw=0.8)
+    a.set_xscale("log")
+    a.set_xlim(0.08, 330)
+    a.set_ylim(-12, 1)
+    a.set_yticks(np.arange(-12, 1, 3))
+    a.xaxis.set_major_locator(ticker.FixedLocator([0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200]))
+    a.xaxis.set_major_formatter(ticker.FuncFormatter(num))
+    a.xaxis.set_minor_formatter(ticker.NullFormatter())
+    a.set_xlabel("frequência (kHz)")
+    a.set_ylabel("ganho (dB)")
+    a.grid(color=GRID, lw=0.4, which="major")
+    a.grid(color=GRID, lw=0.25, which="minor", alpha=0.6)
+    virgula(a, "y")
+    a.legend(loc="lower left", frameon=False)
+    salvar(fig, "bancada_saida")
+
+    print("  saída do gerador (04_saida):")
+    print("    pasta    pedida  contador (ppm)   escala  períodos  Vpp      rel. 1 kHz  filtro  THD     SINAD  "
+          "resíduo (mV, div)")
+    for s in saida:
+        print(f"    {s['pasta']}  {s['f_ped']:6d}  {s['f_cont']:10.4f} ({s['ppm']:+5.1f})  {s['escala']:.3f}  "
+              f"{s['periodos']:5.2f}   {s['vpp']:.4f}  {s['rel']:+6.2f}  {s['filtro']:+6.2f}  {s['thd']:6.2f}  "
+              f"{s['sinad']:5.2f}  {s['res_rms'] * 1e3:5.2f} {s['res_rms'] / s['escala']:.3f}")
+    lk = np.interp(np.log10(fs_), np.log10(bode["f"]), bode["mag_db"])
+    print("    filtro medido (lock-in, interpolado): " + "; ".join(
+        f"{s['f_ped'] / 1e3:g} kHz {x:+.2f} dB (saída - lock-in {s['rel'] - x:+.2f})"
+        for s, x in zip(saida, lk) if s["f_ped"] >= 10000))
+    print(f"    retenção de ordem zero em 250 kHz: {20 * np.log10(np.sinc(250e3 / F_CLK)):+.3f} dB")
+    print(f"    divisões ocupadas pelo seno: {min(s['vpp'] / s['escala'] for s in saida):.1f} a "
+          f"{max(s['vpp'] / s['escala'] for s in saida):.1f}")
+
+
 def correcoes() -> None:
-    """Figuras das medidas complementares de 8 e 9 dez. 2026."""
+    """Figuras dos ensaios em bancada de 8 a 10 dez. 2026."""
     fig_bancada_estatico()
-    fig_bancada_evento()
     fig_filtro_medido()
-
-
-def bancada() -> None:
-    senos = [medir_seno("AB", n, f) for n, f in
-             [("seno_10Hz", 10), ("seno_100Hz", 100), ("seno_1kHz", 1000), ("seno_10kHz", 10000)]]
-    sub = [medir_seno("subtrator", n, f) for n, f in
-           [("seno_10kHz", 10000), ("seno_20kHz", 20000), ("seno_30kHz", 30000)]]
-    fig_bancada_senos(senos)
-    fig_bancada_formas()
-    fig_bancada_cruzamento([senos[3], sub[0], sub[2]])
-    fig_bancada_fft(senos[1], senos[3])
-    for ponto, nome in TELAS:  # telas do osciloscópio, inteiras, para o apêndice
-        shutil.copyfile(BANCADA / ponto / nome / f"{nome}.png", OUT / f"osc_{ponto.lower()}_{nome}.png")
-        print(f"  figuras/osc_{ponto.lower()}_{nome}.png")
-    print("  medidas (ponto, captura, f do FPGA, f ajustada, Vpp, SINAD, ENOB, THD H2-H15):")
-    for s in senos + sub:
-        print(f"    {s['ponto']:9s} {s['nome']:11s} {s['f_dds']:12.5f} Hz {s['f']:12.5f} Hz {s['vpp'] * 1e3:6.0f} mVpp"
-              f"  {s['sinad']:5.1f} dB  {s['enob']:4.2f} bits  {s['thd']:6.1f} dBc")
+    fig_bancada_saida(medir_saida())
 
 
 def fig_modelo_dac0800():
@@ -1281,7 +1153,6 @@ def main() -> None:
     fig_luts()
     fig_filtro()
     spice()
-    bancada()
     correcoes()
     print("Copiando:")
     tb = ROOT / "fpga" / "testbenches" / "figuras"

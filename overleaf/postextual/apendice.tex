@@ -10,15 +10,16 @@ Todos os arquivos do trabalho estão no repositório \url{https://github.com/nse
 		\cod{GUI/} & interface gráfica em Python e a biblioteca de comunicação pelo Virtual \ac{jtag}\\
 		\cod{analog/layout/} & projeto da placa analógica no Altium Designer e arquivos de fabricação\\
 		\cod{analog/simulation/} & simulação da placa analógica no LTspice e os estímulos gerados a partir do \ac{vhdl}\\
-		\cod{analog/resultados/} & ensaios em bancada: telas, pontos em \ac{csv} e configuração do osciloscópio de cada medida\\
+		\cod{analog/resultados/correcoes/} & ensaios em bancada da Seção~\ref{sec:bancada}: pontos e configuração do osciloscópio de cada captura, fotos das leituras do multímetro e varredura do filtro\\
 		\cod{analog/modelos/} & modelo SPICE do DAC0800, com testes e exemplos, copiado do repositório de origem \cite{seifert2026spice}\\
 		\cod{fpga/legado/} & código legado, a versão anterior do gerador\\
 		\cod{instruments/} & instrumentos usados (Apêndice~\ref{ap:instrumentos})\\
 		\cod{softwares/} & programas usados (Apêndice~\ref{ap:softwares})\\
+		\cod{ferramentas/osklink/} & cópia do programa osklink \cite{seifert2025osklink}, usado na varredura do filtro\\
 		\cod{docs/} & página interativa da roda de fase e os \eng{scripts} das figuras deste texto\\
 		\cod{overleaf/} & este texto\\\bottomrule
 	\end{tabular}
 	\fonteautoria
 \end{table}
 
-Para reproduzir os resultados de simulação, basta executar o \eng{script} \cod{fpga/testbenches/run\_all.sh}, que requer o GHDL e a biblioteca \cod{altera\_mf} do Quartus. As figuras dos \eng{testbenches} são geradas pelo \eng{script} \cod{fpga/testbenches/gerar\_figuras.py}, e as demais figuras deste texto por \cod{docs/gerar\_figuras\_tcc.py}. O projeto do \ac{fpga} é compilado abrindo o arquivo \cod{fpga/DDS.qpf} no Quartus Prime 18.1.
+Para reproduzir os resultados de simulação, basta executar o \eng{script} \cod{fpga/\allowbreak testbenches/\allowbreak run\_all.sh}, que requer o GHDL e a biblioteca \cod{altera\_mf} do Quartus. As figuras dos \eng{testbenches} são geradas pelo \eng{script} \cod{fpga/testbenches/gerar\_figuras.py}, e as demais figuras deste texto por \cod{docs/gerar\_figuras\_tcc.py}. O projeto do \ac{fpga} é compilado abrindo o arquivo \cod{fpga/DDS.qpf} no Quartus Prime 18.1.
