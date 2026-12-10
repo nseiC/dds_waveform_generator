@@ -305,12 +305,11 @@ def fig_zoh_filtro():
 
     Envoltória |sin(pi f/f_clk)/(pi f/f_clk)| para f_clk = 10 MHz, as raias de um seno em
     f_out = 262 143 Hz (a maior frequência do gerador) e as primeiras imagens em f_clk -/+ f_out,
-    e a resposta dos dois filtros de reconstrução: o da simulação no LTspice e o da placa montada.
+    e a resposta do filtro de reconstrução da placa (390 Ω, 2,2 nF).
     Em escala logarítmica as duas imagens quase se sobrepõem, por isso um detalhe linear em torno
     de f_clk as mostra separadas."""
     f_clk, f_out = 10e6, 262_143
-    filtros = [("filtro da primeira simulação (48 Ω, 3,3 nF)", 48.0, 3.3e-9, TEAL),
-               ("filtro da placa montada (390 Ω, 2,2 nF)", 390.0, 2.2e-9, ACCENT)]
+    filtros = [("filtro de reconstrução (390 Ω, 2,2 nF)", 390.0, 2.2e-9, ACCENT)]
     raias = [f_out, f_clk - f_out, f_clk + f_out]
     piso = -112
 
@@ -328,7 +327,7 @@ def fig_zoh_filtro():
             g = float(zoh_db(fl))
             ax.vlines(fl * esc, piso, g, color=INK, lw=0.8)
             ax.plot(fl * esc, g, "o", color=INK, ms=3, zorder=4)
-            for _, r, c, cor in filtros:  # a mesma raia depois de cada filtro
+            for _, r, c, cor in filtros:  # a mesma raia depois do filtro
                 ax.plot(fl * esc, g + sallen_key_db(fl, r, c), "v", color=cor, ms=4.5, zorder=4)
         ax.axvline(f_clk * esc, color=INK, ls=":", lw=0.8)
 
@@ -339,7 +338,7 @@ def fig_zoh_filtro():
     desenhar(ax, ff, 1)
     legenda = [(Line2D([], [], color=GRAY, ls="--", lw=0.9), r"retenção de ordem zero, $|H_{\mathrm{ZOH}}(f)|$"),
                (Line2D([], [], color=INK, lw=0.8, marker="o", ms=3),
-                "raias na saída do DAC (▼: depois de cada filtro)")]
+                "raias na saída do DAC (▼: depois do filtro)")]
     for nome, r, c, cor in filtros:
         f0 = 1 / (2 * math.pi * r * c)
         f0_txt = f"{num(round(f0 / 1e6, 3))} MHz" if f0 >= 1e6 else f"{num(round(f0 / 1e3, 1))} kHz"
@@ -575,11 +574,10 @@ def fig_filtro():
 # ---------------------------------------------------------------------------
 # simulação da placa analógica (LTspice)
 # ---------------------------------------------------------------------------
-# A Seção 4.5 usa a simulação TCC_correto.txt, a mais fiel à placa montada (499 Ω no subtrator,
-# 390 Ω e 2,2 nF no filtro, mesma ordem de estágios da placa), exportada do LTspice com os nós
+# A Seção 4.5 usa a simulação TCC_correto.txt, com os componentes da placa (499 Ω no subtrator,
+# 390 Ω e 2,2 nF no filtro, mesma ordem de estágios), exportada do LTspice com os nós
 # V(differential), saída do conversor corrente-tensão, e V(filtered), saída do filtro Sallen-Key (ganho 1,
-# não inversor). A primeira simulação (WAVEFORMS*.txt.gz, com 1 kΩ, 48 Ω e 3,3 nF, valores que não são
-# os da placa) não é mais usada.
+# não inversor).
 
 SPICE_FS = 100e6        # taxa da reamostragem uniforme (o LTspice grava com passo variável)
 SPICE_T = 5e-3          # duração simulada: cinco períodos do seno de 1 kHz

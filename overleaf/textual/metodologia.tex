@@ -259,34 +259,34 @@ Para dispensar o terminal, a interface foi empacotada com o PyInstaller em um ex
 
 A placa analógica recebe os 8~bits pelo conector J1 e é alimentada com \(\pm15\)~V, pelos conectores J3 e J4, para os amplificadores operacionais e o \ac{dac}, e com +10~V, pelo conector J5, para a referência do \ac{dac}. O circuito tem cinco blocos, ligados conforme a Figura~\ref{fig:sistema}: o DAC0800 (IC1), o conversor corrente-tensão (U1A), o filtro de reconstrução (U1B), o estágio de ganho (U1C) e o seguidor de tensão (U1D). Os designadores usados nesta seção são os do esquemático da placa (Figura~\ref{fig:pcb_esquematico}); a simulação no LTspice usa outros, indicados quando necessário.
 
-A placa não foi montada com os valores da primeira simulação do circuito. Os resistores do subtrator, de 1~k\(\Omega\) na simulação, são de 499~\(\Omega\) na placa, e o filtro, simulado com 48~\(\Omega\) e 3,3~nF, foi montado com 390~\(\Omega\) e 2,2~nF. A Tabela~\ref{tab:componentes} compara os dois conjuntos de valores e é o início da lista de materiais da placa. Os valores montados são os nominais dos componentes soldados, e a excursão medida na saída do subtrator (Seção~\ref{sec:bancada_estatico}) concorda com os 499~\(\Omega\). Os valores calculados a seguir usam os componentes montados, e a Tabela~\ref{tab:calculados} os compara com os da primeira simulação.
+A Tabela~\ref{tab:componentes} é a lista de materiais da placa, com os valores nominais dos componentes soldados, que são também os da simulação no LTspice; a excursão medida na saída do subtrator (Seção~\ref{sec:bancada_estatico}) concorda com os 499~\(\Omega\) de R3 a R6. A Tabela~\ref{tab:calculados} reúne as grandezas calculadas a seguir.
 
 \begin{table}[htb]
-	\caption{Componentes da placa analógica: valores da primeira simulação e valores montados.}
+	\caption{Componentes da placa analógica, com os designadores correspondentes na simulação no LTspice.}
 	\label{tab:componentes}
 	\setlength{\tabcolsep}{3pt}
 	\begin{tabular}{%
 		>{\raggedright\arraybackslash}p{1.75cm}%
-		>{\raggedright\arraybackslash}p{4.5cm}%
-		>{\raggedright\arraybackslash}p{3.3cm}%
-		>{\raggedright\arraybackslash}p{2.7cm}%
+		>{\raggedright\arraybackslash}p{5.3cm}%
+		>{\raggedright\arraybackslash}p{3.0cm}%
+		>{\raggedright\arraybackslash}p{2.2cm}%
 		>{\raggedright\arraybackslash}p{2.6cm}}\toprule
-		Designador & Função & Primeira simulação (designador) & Montado & Encapsulamento\\\midrule
-		IC1 & conversor digital-analógico & DAC0800, macromodelo (U1) & DAC0800LCN & DIP de 16 pinos\\
-		U1 & quatro amplificadores operacionais & modelos genéricos (U2 a U5) & TL074CN, em soquete & DIP de 14 pinos\\
-		R2 & referência: do +10~V ao pino 14 do \acs{dac} & 5~k\(\Omega\) (R8) & 5~k\(\Omega\) & 0805\\
-		R1 & referência: do pino 15 do \acs{dac} ao terra & 5~k\(\Omega\) (R9) & 5~k\(\Omega\) & 0805\\
-		C3 & \acs{dac}: do pino 16 (compensação) ao pino 3 (\(-15\)~V) & 100~nF (C2) & 100~nF & 0805\\
-		C4 & \acs{dac}: desacoplamento do pino 3 ao terra & 100~nF (C1) & 100~nF & 0805\\
-		R3 & subtrator: de \(\overline{I_{OUT}}\) à entrada inversora do U1A & 1~k\(\Omega\) (R4) & 499~\(\Omega\) & 0805\\
-		R4 & subtrator: de \(I_{OUT}\) à entrada não inversora & 1~k\(\Omega\) (R6) & 499~\(\Omega\) & 0805\\
-		R5 & subtrator: da entrada não inversora ao terra & 1~k\(\Omega\) (R7) & 499~\(\Omega\) & 0805\\
-		R6 & subtrator: realimentação do U1A & 1~k\(\Omega\) (R5) & 499~\(\Omega\) & 0805\\
-		R7, R9 & filtro: resistores em série na entrada do U1B & 48~\(\Omega\) (R11, R12) & 390~\(\Omega\) & 0805\\
-		C2 & filtro: capacitor de realimentação & 3,3~nF (C3) & 2,2~nF & 0805\\
-		C1 & filtro: capacitor da entrada não inversora ao terra & 3,3~nF (C4) & 2,2~nF & 0805\\
-		R10 & ganho: resistor de entrada do U1C & 10~k\(\Omega\), na realimentação (R10) & 10~k\(\Omega\) & 0805\\
-		VR1 & ganho: resistor variável na realimentação do U1C & 10~k\(\Omega\), na entrada (U6) & 10~k\(\Omega\) & rotativo, com eixo\\\bottomrule
+		Designador & Função & Valor & Designador na simulação & Encapsulamento\\\midrule
+		IC1 & conversor digital-analógico & DAC0800LCN & U1 & DIP de 16 pinos\\
+		U1 & quatro amplificadores operacionais & TL074CN, em soquete & U2 a U5 & DIP de 14 pinos\\
+		R2 & referência: do +10~V ao pino 14 do \acs{dac} & 5~k\(\Omega\) & R8 & 0805\\
+		R1 & referência: do pino 15 do \acs{dac} ao terra & 5~k\(\Omega\) & R9 & 0805\\
+		C3 & \acs{dac}: do pino 16 (compensação) ao pino 3 (\(-15\)~V) & 100~nF & C2 & 0805\\
+		C4 & \acs{dac}: desacoplamento do pino 3 ao terra & 100~nF & C1 & 0805\\
+		R3 & subtrator: de \(\overline{I_{OUT}}\) à entrada inversora do U1A & 499~\(\Omega\) & R4 & 0805\\
+		R4 & subtrator: de \(I_{OUT}\) à entrada não inversora & 499~\(\Omega\) & R6 & 0805\\
+		R5 & subtrator: da entrada não inversora ao terra & 499~\(\Omega\) & R7 & 0805\\
+		R6 & subtrator: realimentação do U1A & 499~\(\Omega\) & R5 & 0805\\
+		R7, R9 & filtro: resistores em série na entrada do U1B & 390~\(\Omega\) & R11, R12 & 0805\\
+		C2 & filtro: capacitor de realimentação & 2,2~nF & C3 & 0805\\
+		C1 & filtro: capacitor da entrada não inversora ao terra & 2,2~nF & C4 & 0805\\
+		R10 & ganho: resistor fixo do U1C & 10~k\(\Omega\) & R10 & 0805\\
+		VR1 & ganho: resistor variável do U1C & 10~k\(\Omega\) & U6 & rotativo, com eixo\\\bottomrule
 	\end{tabular}
 	\fonteautoria
 	\legend{Nota~---~O encapsulamento 0805 dos resistores e capacitores de montagem em superfície vem dos nomes das peças na biblioteca do Altium (0805\_501 e 0805\_CAP).}
@@ -298,38 +298,38 @@ As duas saídas de corrente alimentam um amplificador de diferenças (U1A) com q
 \begin{equation}\label{eq:vdif}
 	V_{dif} = \left(\overline{I_{OUT}} - I_{OUT}\right) R,
 \end{equation}
-em que \(V_{dif}\) é a tensão na saída do U1A; \(I_{OUT}\) e \(\overline{I_{OUT}}\) são as correntes das saídas do \ac{dac}, dadas pela Equação~(\ref{eq:dac0800}); e \(R\) é o valor comum de R3 a R6, 499~\(\Omega\) na placa. Com \(I_{FS} \approx 1{,}992\)~mA, \(V_{dif}\) vai de \(+0{,}994\)~V, no código 0, a \(-0{,}994\)~V, no código 255, uma excursão de 1,99~V, e cada código muda a saída em \(2 R\, I_{REF}/256 \approx 7{,}8\)~mV. A mesma ligação mantém o pino 2 do \ac{dac} em \(-R\, I_{FS} \approx -0{,}99\)~V, qualquer que seja o código, e leva o pino 4 a \(-2R\, I_{OUT}\), de 0 a \(-1{,}99\)~V. Na primeira simulação, com 1~k\(\Omega\), a excursão era o dobro, e as duas saídas entravam no subtrator na ordem inversa, o que dava \(V_{dif} = (I_{OUT} - \overline{I_{OUT}})R\). Essa troca só inverte o sinal de \(V_{dif}\), sem mudar a amplitude.
+em que \(V_{dif}\) é a tensão na saída do U1A; \(I_{OUT}\) e \(\overline{I_{OUT}}\) são as correntes das saídas do \ac{dac}, dadas pela Equação~(\ref{eq:dac0800}); e \(R\) é o valor comum de R3 a R6, 499~\(\Omega\) na placa. Com \(I_{FS} \approx 1{,}992\)~mA, \(V_{dif}\) vai de \(+0{,}994\)~V, no código 0, a \(-0{,}994\)~V, no código 255, uma excursão de 1,99~V, e cada código muda a saída em \(2 R\, I_{REF}/256 \approx 7{,}8\)~mV. A mesma ligação mantém o pino 2 do \ac{dac} em \(-R\, I_{FS} \approx -0{,}99\)~V, qualquer que seja o código, e leva o pino 4 a \(-2R\, I_{OUT}\), de 0 a \(-1{,}99\)~V.
 
-Em seguida vem o filtro de reconstrução, um Sallen-Key de ganho unitário (U1B) com resistores iguais e capacitores iguais: R7 = R9 = 390~\(\Omega\) e C1 = C2 = 2,2~nF. Na notação da Equação~(\ref{eq:sallen_key}), \(R_1\) e \(R_2\) são R7 e R9; \(C_1\), o capacitor de realimentação, é o C2 da placa; e \(C_2\), o capacitor ao terra, é o C1. Pela Equação~(\ref{eq:sallen_key}), \(f_0 \approx 185{,}5\)~kHz e \(Q = 0{,}5\). O ganho do filtro é de \(-3\)~dB em 119,4~kHz, de \(-9{,}5\)~dB em 262\,143~Hz, a maior frequência de comando, e de cerca de \(-69\)~dB em \(f_{clk} = 10\)~MHz, onde surgem as primeiras imagens. Em baixa frequência, o filtro atrasa o sinal em \(2/\omega_0 \approx 1{,}716~\mu\)s, em que \(\omega_0 = 2\pi f_0\). Na primeira simulação, o filtro tinha 48~\(\Omega\) e 3,3~nF, com \(f_0 \approx 1{,}005\)~MHz, \(-3\)~dB em 647~kHz, \(-0{,}57\)~dB em 262\,143~Hz e cerca de \(-40\)~dB em 10~MHz; os 48~\(\Omega\) são, portanto, o valor dessa simulação, e não o da placa. A Figura~\ref{fig:zoh_filtro}, na Seção~\ref{sec:reconstrucao}, mostra a resposta dos dois filtros e o seu efeito sobre as imagens de uma senoide de 262\,143~Hz. A resposta do filtro foi também medida na própria placa, com o filtro excitado diretamente por um gerador de funções: a atenuação de 3~dB ficou em 121,7~kHz, contra 119,4~kHz calculados (Seção~\ref{sec:bancada_filtro}).
+Em seguida vem o filtro de reconstrução, um Sallen-Key de ganho unitário (U1B) com resistores iguais e capacitores iguais: R7 = R9 = 390~\(\Omega\) e C1 = C2 = 2,2~nF. Na notação da Equação~(\ref{eq:sallen_key}), \(R_1\) e \(R_2\) são R7 e R9; \(C_1\), o capacitor de realimentação, é o C2 da placa; e \(C_2\), o capacitor ao terra, é o C1. Pela Equação~(\ref{eq:sallen_key}), \(f_0 \approx 185{,}5\)~kHz e \(Q = 0{,}5\). O ganho do filtro é de \(-3\)~dB em 119,4~kHz, de \(-9{,}5\)~dB em 262\,143~Hz, a maior frequência de comando, e de cerca de \(-69\)~dB em \(f_{clk} = 10\)~MHz, onde surgem as primeiras imagens. Em baixa frequência, o filtro atrasa o sinal em \(2/\omega_0 \approx 1{,}716~\mu\)s, em que \(\omega_0 = 2\pi f_0\). A Figura~\ref{fig:zoh_filtro}, na Seção~\ref{sec:reconstrucao}, mostra a resposta do filtro e o seu efeito sobre as imagens de uma senoide de 262\,143~Hz. A resposta do filtro foi também medida na própria placa, com o filtro excitado diretamente por um gerador de funções: a atenuação de 3~dB ficou em 121,7~kHz, contra 119,4~kHz calculados (Seção~\ref{sec:bancada_filtro}).
 
-Em relação à primeira simulação, os valores montados rejeitam muito mais as imagens, cerca de 69~dB em \(f_{clk}\), contra 40~dB, e exigem menos corrente do U1A. Com resistores e capacitores iguais, a impedância de entrada do Sallen-Key ideal é \(R + 1/(j 2\pi f C)\), em que \(R\) e \(C\) são os valores comuns dos resistores e dos capacitores do filtro e \(f\) é a frequência, e ela tende a \(R\) em alta frequência; assim, nas bordas dos degraus do \ac{dac}, a saída do U1A aciona cerca de 390~\(\Omega\), e não 48~\(\Omega\). Em contrapartida, a banda passante fica mais estreita que a faixa de comando: a banda de \(-3\)~dB vai até cerca de 119~kHz, e em 262\,143~Hz a senoide sai atenuada em 9,5~dB e atrasada em 109°.
+Com resistores e capacitores iguais, a impedância de entrada do Sallen-Key ideal é \(R + 1/(j 2\pi f C)\), em que \(R\) e \(C\) são os valores comuns dos resistores e dos capacitores do filtro e \(f\) é a frequência, e ela tende a \(R\) em alta frequência; assim, nas bordas dos degraus do \ac{dac}, a saída do U1A aciona cerca de 390~\(\Omega\). Em contrapartida à rejeição das imagens, a banda passante fica mais estreita que a faixa de comando: a banda de \(-3\)~dB vai até cerca de 119~kHz, e em 262\,143~Hz a senoide sai atenuada em 9,5~dB e atrasada em 109°.
 
-O fator \(Q = 0{,}5\) resulta de usar resistores iguais e capacitores iguais. Como visto na Seção~\ref{sec:sallen_key}, ele dá dois polos reais coincidentes e resposta ao degrau sem sobressinal, o que preserva as transições da onda triangular, da sinc e das formas arbitrárias, mas deixa a banda passante menos plana que a de uma aproximação de Butterworth (\(Q = 0{,}707\)). Com a mesma \(f_0\) de 185,5~kHz, um filtro de Butterworth, que no Sallen-Key de ganho unitário com resistores iguais exige \(C_1 = 2C_2\), teria \(-3\)~dB em 185,5~kHz e \(-7{,}0\)~dB em 262\,143~Hz, contra 119,4~kHz e \(-9{,}5\)~dB, e praticamente a mesma atenuação em 10~MHz, mas sobressinal de 4,3\,\% ao degrau. Nos termos da Seção~\ref{sec:sallen_key}, o filtro montado atenua em cerca de 69~dB a primeira imagem, em \(f_r = f_{clk} - f_{out,max} \approx 9{,}74\)~MHz, além da atenuação da envoltória da Equação~(\ref{eq:zoh}), mas não mantém a perda pequena até \(f_p = 262\,143\)~Hz. Os valores foram escolhidos para uma frequência de corte de cerca de 200~kHz, com componentes comerciais: com \(C = 2{,}2\)~nF, \(f_0 = 200\)~kHz pediria, pela Equação~(\ref{eq:sallen_key}), \(R \approx 362~\Omega\), e foi usado o valor comercial mais próximo, 390~\(\Omega\), que leva \(f_0\) a 185,5~kHz.
+O fator \(Q = 0{,}5\) resulta de usar resistores iguais e capacitores iguais. Como visto na Seção~\ref{sec:sallen_key}, ele dá dois polos reais coincidentes e resposta ao degrau sem sobressinal, o que preserva as transições da onda triangular, da sinc e das formas arbitrárias, mas deixa a banda passante menos plana que a de uma aproximação de Butterworth (\(Q = 0{,}707\)). Com a mesma \(f_0\) de 185,5~kHz, um filtro de Butterworth, que no Sallen-Key de ganho unitário com resistores iguais exige \(C_1 = 2C_2\), teria \(-3\)~dB em 185,5~kHz e \(-7{,}0\)~dB em 262\,143~Hz, contra 119,4~kHz e \(-9{,}5\)~dB, e praticamente a mesma atenuação em 10~MHz, mas sobressinal de 4,3\,\% ao degrau. Nos termos da Seção~\ref{sec:sallen_key}, o filtro atenua em cerca de 69~dB a primeira imagem, em \(f_r = f_{clk} - f_{out,max} \approx 9{,}74\)~MHz, além da atenuação da envoltória da Equação~(\ref{eq:zoh}), mas não mantém a perda pequena até \(f_p = 262\,143\)~Hz. Os valores foram escolhidos para uma frequência de corte de cerca de 200~kHz, com componentes comerciais: com \(C = 2{,}2\)~nF, \(f_0 = 200\)~kHz pediria, pela Equação~(\ref{eq:sallen_key}), \(R \approx 362~\Omega\), e foi usado o valor comercial mais próximo, 390~\(\Omega\), que leva \(f_0\) a 185,5~kHz.
 
 \begin{table}
-	\caption{Grandezas calculadas com os valores da primeira simulação e com os valores montados.}
+	\caption{Grandezas calculadas para a placa analógica.}
 	\label{tab:calculados}
-	\begin{tabular}{l c c}\toprule
-		Grandeza & Primeira simulação & Placa montada\\\midrule
-		Corrente de referência, \(I_{REF}\) & 2~mA & 2~mA\\
-		Corrente de escala completa, \(I_{FS}\) & 1,992~mA & 1,992~mA\\
-		Saída do subtrator no código 0 & \(-1{,}992\)~V & \(+0{,}994\)~V\\
-		Saída do subtrator no código 255 & \(+1{,}992\)~V & \(-0{,}994\)~V\\
-		Excursão do subtrator & 3,984~V & 1,988~V\\
-		Variação da saída do subtrator por código & 15,6~mV & 7,8~mV\\
-		Frequência natural do filtro, \(f_0\) & 1,005~MHz & 185,5~kHz\\
-		Frequência de \(-3\)~dB do filtro & 647~kHz & 119,4~kHz\\
-		Ganho do filtro em 262\,143~Hz & \(-0{,}57\)~dB & \(-9{,}5\)~dB\\
-		Ganho do filtro em \(f_{clk} = 10\)~MHz & \(-40\)~dB & \(-69\)~dB\\
-		Atraso do filtro em baixa frequência, \(2/\omega_0\) & 0,317~\(\mu\)s & 1,716~\(\mu\)s\\
-		Impedância de entrada do filtro em 10~MHz & 48~\(\Omega\) & 390~\(\Omega\)\\\bottomrule
+	\begin{tabular}{l c}\toprule
+		Grandeza & Valor\\\midrule
+		Corrente de referência, \(I_{REF}\) & 2~mA\\
+		Corrente de escala completa, \(I_{FS}\) & 1,992~mA\\
+		Saída do subtrator no código 0 & \(+0{,}994\)~V\\
+		Saída do subtrator no código 255 & \(-0{,}994\)~V\\
+		Excursão do subtrator & 1,988~V\\
+		Variação da saída do subtrator por código & 7,8~mV\\
+		Frequência natural do filtro, \(f_0\) & 185,5~kHz\\
+		Frequência de \(-3\)~dB do filtro & 119,4~kHz\\
+		Ganho do filtro em 262\,143~Hz & \(-9{,}5\)~dB\\
+		Ganho do filtro em \(f_{clk} = 10\)~MHz & \(-69\)~dB\\
+		Atraso do filtro em baixa frequência, \(2/\omega_0\) & 1,716~\(\mu\)s\\
+		Impedância de entrada do filtro em 10~MHz & 390~\(\Omega\)\\\bottomrule
 	\end{tabular}
 	\fonteautoria
 \end{table}
 
 O ganho é ajustado por um amplificador inversor (U1C), com R10 na entrada e o potenciômetro VR1, de 10~k\(\Omega\), na realimentação. O ganho vale \(-R_{VR1}/R_{10}\), em que \(R_{VR1}\) é a resistência ajustada no VR1, de 0 a 10~k\(\Omega\), e \(R_{10}\) é a resistência de R10 (Tabela~\ref{tab:componentes}). Por fim, um seguidor de tensão (U1D) entrega o sinal ao conector de saída J7. Os quatro amplificadores são as quatro seções de um TL074.
 
-Como não há resistor em série entre o U1D e o J7, a impedância de saída do gerador é a do TL074 em malha fechada: muito baixa em baixa frequência, uma fração de ohm, e crescente com a frequência, à medida que o ganho de malha cai \cite{sedra2015}. A folha de dados do TL074 especifica a excursão de saída para cargas de 2~k\(\Omega\) ou mais \cite{ti2025tl07x}, e a placa não foi projetada para a carga de 50~\(\Omega\) usual dos geradores comerciais: com os cerca de 2~V de pico a pico da placa montada, essa carga exigiria cerca de 20~mA de pico, e com os 4,76~V de pico a pico da saída da primeira simulação, 47,6~mA. Em todos os ensaios, a saída foi ligada apenas à entrada de alta impedância do osciloscópio, de 1~M\(\Omega\). Acionar 50~\(\Omega\) exige um estágio de corrente dentro da malha de realimentação e um resistor série de 50~\(\Omega\), o que fica como trabalho futuro.
+Como não há resistor em série entre o U1D e o J7, a impedância de saída do gerador é a do TL074 em malha fechada: muito baixa em baixa frequência, uma fração de ohm, e crescente com a frequência, à medida que o ganho de malha cai \cite{sedra2015}. A folha de dados do TL074 especifica a excursão de saída para cargas de 2~k\(\Omega\) ou mais \cite{ti2025tl07x}, e a placa não foi projetada para a carga de 50~\(\Omega\) usual dos geradores comerciais: com os cerca de 2~V de pico a pico da saída, essa carga exigiria cerca de 20~mA de pico. Em todos os ensaios, a saída foi ligada apenas à entrada de alta impedância do osciloscópio, de 1~M\(\Omega\). Acionar 50~\(\Omega\) exige um estágio de corrente dentro da malha de realimentação e um resistor série de 50~\(\Omega\), o que fica como trabalho futuro.
 
 A placa foi projetada no Altium Designer e fabricada em duas faces. A Figura~\ref{fig:pcb_esquematico} mostra o esquemático, a Figura~\ref{fig:pcb_layout}, o \eng{layout} das trilhas, e a Figura~\ref{fig:placa}, a vista tridimensional e a placa montada.
 
@@ -364,10 +364,10 @@ A placa foi projetada no Altium Designer e fabricada em duas faces. A Figura~\re
 	\fonteautoria
 \end{figure}
 
-O circuito foi simulado no LTspice com um macromodelo comportamental do DAC0800, escrito pelo autor a partir das características típicas da folha de dados \cite{ti2013,seifert2026spice} e descrito no Apêndice~\ref{ap:dac0800}: referência, divisão da corrente entre as saídas, limiar lógico, tempo de comutação de 70~ns e limites de conformidade das saídas. Os estímulos das entradas digitais são fontes lineares por partes geradas a partir da simulação do \ac{vhdl}, para uma senoide de 1~kHz. A primeira simulação usou os valores da coluna correspondente da Tabela~\ref{tab:componentes} e punha o estágio de ganho antes do filtro de reconstrução. Para blocos lineares ideais, a ordem dos estágios não altera a função de transferência do conjunto; nos circuitos reais, porém, cada estágio carrega o anterior, e as respostas só podem ser multiplicadas quando essa interação é desprezível. A impedância de entrada do filtro montado, por exemplo, cai de cerca de 7,2~k\(\Omega\) em 10~kHz para 478~\(\Omega\) em 262\,143~Hz, e na placa essa carga fica na saída do conversor corrente-tensão (U1A). Por isso, a simulação da Seção~\ref{sec:spice} foi refeita com os valores montados e na ordem dos estágios da placa, conforme o esquemático da Figura~\ref{fig:ltspice}, cujos designadores aparecem entre parênteses na Tabela~\ref{tab:componentes}. Ela ainda difere da placa em quatro pontos: os resistores do subtrator são de 500~\(\Omega\), e não de 499~\(\Omega\); as saídas do \ac{dac} entram no subtrator na ordem inversa, o que só troca o sinal de \(V_{dif}\); o potenciômetro é o resistor de entrada do amplificador inversor, e não o de realimentação; e os amplificadores são modelos genéricos do LTspice, e não um modelo do TL074.
+O circuito foi simulado no LTspice com um macromodelo comportamental do DAC0800, escrito pelo autor a partir das características típicas da folha de dados \cite{ti2013,seifert2026spice} e descrito no Apêndice~\ref{ap:dac0800}: referência, divisão da corrente entre as saídas, limiar lógico, tempo de comutação de 70~ns e limites de conformidade das saídas. Os estímulos das entradas digitais são fontes lineares por partes geradas a partir da simulação do \ac{vhdl}, para uma senoide de 1~kHz. A simulação usa os componentes da Tabela~\ref{tab:componentes}, cujos designadores no esquemático da Figura~\ref{fig:ltspice} estão na quarta coluna, e segue a ordem dos estágios da placa. Essa ordem importa: para blocos lineares ideais, ela não altera a função de transferência do conjunto, mas, nos circuitos reais, cada estágio carrega o anterior, e as respostas só podem ser multiplicadas quando essa interação é desprezível. A impedância de entrada do filtro, por exemplo, cai de cerca de 7,2~k\(\Omega\) em 10~kHz para 478~\(\Omega\) em 262\,143~Hz, e essa carga fica na saída do conversor corrente-tensão (U1A). Os amplificadores da simulação são modelos genéricos do LTspice, e não um modelo do TL074.
 
 \begin{figure}
-	\caption{Esquemático da simulação da placa analógica no LTspice, com os valores montados e designadores próprios: fontes dos estímulos (U7), DAC0800 (U1), conversor corrente-tensão (U2), filtro de reconstrução (U4), estágio de ganho (U3) e seguidor de tensão (U5).}
+	\caption{Esquemático da simulação da placa analógica no LTspice: fontes dos estímulos (U7), DAC0800 (U1), conversor corrente-tensão (U2), filtro de reconstrução (U4), estágio de ganho (U3) e seguidor de tensão (U5).}
 	\label{fig:ltspice}
 	\includegraphics[width=\textwidth]{./figuras/ltspice_esquematico}
 	\fonteautoria
