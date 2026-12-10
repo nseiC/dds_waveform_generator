@@ -145,7 +145,7 @@ $$
 | [`softwares/`](softwares/) | Programas usados no projeto |
 | [`docs/`](docs/) | Logo, figuras, a roda de fase (`jogo/`) e o script que gera as figuras |
 | [`overleaf/`](overleaf/) | Texto do TCC em LaTeX, no modelo da COELE-CM (UTFPR Campo Mourão) do prof. Osmar Tormena Júnior |
-| [`tcc/`](tcc/) | PDF da versão final do TCC, com as correções da banca ([`geradorfuncoesdigitalfpga.pdf`](tcc/geradorfuncoesdigitalfpga.pdf)) |
+| [`tcc/`](tcc/) | PDF da versão final do TCC, com as correções da banca ([`geradorfuncoesdigitalfpga.pdf`](tcc/geradorfuncoesdigitalfpga.pdf)) e o registro de correções enviado à banca ([`registro_correcoes.pdf`](tcc/registro_correcoes.pdf)) |
 
 </details>
 
